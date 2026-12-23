@@ -253,8 +253,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tabnext{display:flex;gap:10px;margin-top:16px}
 .tabnext button{flex:1;min-height:60px;font-size:19px;font-weight:800;border-radius:14px}
 @media(max-width:699px){.roomtabs{gap:6px}.roomtabs button{font-size:16px;min-height:54px;padding:6px 2px}}
-/* 三大部分：控台／帶臺／會計 */
-.mainnav{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#fff;
+/* 四大部分：控台／帶臺／少爺／會計 */
+.mainnav{flex:1 1 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#fff;
  border:1px solid var(--line);border-radius:18px;padding:8px;max-width:1600px;margin:2px auto 0;width:100%}
 .mainnav button{border:1px solid transparent;background:#fff;border-radius:14px;min-height:68px;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 6px;color:var(--ink)}
@@ -267,10 +267,16 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .subnav button{flex:1;min-height:52px;font-size:17px;font-weight:800;border-radius:14px;background:#fff}
 .subnav button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 6px 16px rgba(29,95,214,.28)}
 .subnav:empty{display:none}
-@media(max-width:699px){.mainnav button{min-height:64px}.mainnav button b{font-size:20px}
+@media(max-width:699px){.mainnav{gap:5px;padding:6px}.mainnav button{min-height:64px;padding:6px 2px}.mainnav button b{font-size:19px}
  .mainnav button small{font-size:12px}.subnav button{min-height:50px}}
 
-/* 右上角下拉選單：控台／帶臺／會計 */
+/* 少爺唯讀菜單：只看菜名分類，不看價錢 */
+.menugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.menucard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 14px}
+.menucard .mcat{font-size:13px;font-weight:700;color:var(--muted)}
+.menucard .mname{font-size:20px;font-weight:900;margin-top:2px}
+@media(max-width:699px){.menugrid{grid-template-columns:repeat(2,1fr)}}
+/* 右上角下拉選單：控台／帶臺／少爺／會計 */
 .sectionselect{flex:0 0 auto;width:168px;min-height:56px;font-size:19px;font-weight:800;
  color:var(--blue-d);background:var(--blue-soft);border:1.5px solid #a9c6f2;border-radius:14px;
  padding:8px 40px 8px 18px;cursor:pointer;appearance:none;-webkit-appearance:none;
@@ -315,7 +321,7 @@ button.busy{opacity:1;background:#dbe7f8;color:#10233c}
 #printArea{display:none}
 </style></head><body>
 <header>
- <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><select id="sectionSelect" class="sectionselect" aria-label="切換部分" onchange="switchSection(this.value)"><option value="counter">控台</option><option value="cadre">帶臺</option><option value="admin">會計</option><option value="refresh">重新整理</option></select></div>
+ <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><select id="sectionSelect" class="sectionselect" aria-label="切換部分" onchange="switchSection(this.value)"><option value="counter">控台</option><option value="cadre">帶臺</option><option value="waiter">少爺</option><option value="admin">會計</option><option value="refresh">重新整理</option></select></div>
  <div class="mainnav" id="mainnav"></div>
  <div class="subnav" id="subnav"></div>
  <div class="hintbar" id="hintbar"></div>
@@ -325,7 +331,7 @@ button.busy{opacity:1;background:#dbe7f8;color:#10233c}
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
-var data=null,mode='cadre',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
+var data=null,mode='cadre',readonlyMode='cadre',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
 var view='rooms',currentRoom=null,cat='全部',lastAct=Date.now(),roomTab='overview';
 var TYPES=['秀檯','坐檯','框檯','小框','內全','外全'];
 var STATUSES=['空包廂','使用中','待結帳','清潔中','維修中'];
@@ -339,7 +345,7 @@ function notation(d){d=new Date(d);return d.getHours()+'.'+Math.floor(d.getMinut
 function bizDate(d){d=new Date(d);if(d.getHours()<7)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function tick(){var d=new Date();$('clock').innerHTML=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'<span class="bracket">('+notation(d)+')</span>';
  $('biz').textContent=d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' · 營業日 '+bizDate(d)+'（到隔天07:00）· 括號內為節數時間，10分鐘=0.1';
- if(mode!=='cadre'&&Date.now()-lastAct>15*60000)lock();}
+ if(canOperate()&&Date.now()-lastAct>15*60000)lock();}
 setInterval(tick,1000);tick();
 document.addEventListener('click',function(){lastAct=Date.now()});
 /* 節數：結束超過整節5分鐘多算1節並推結束時間 */
@@ -389,6 +395,10 @@ function mockApi(body){
  return Promise.resolve({ok:true});
 }
 function api(body){
+ if((body.action==='save'||body.action==='remove'||body.action==='changePin')&&!canOperate()){
+  toast('只有控台／會計能修改，帶臺／少爺只能看');
+  return Promise.resolve({ok:false,error:'沒有修改權限'});
+ }
  if(body.token===undefined)body.token=token;
  if(MOCK)return mockApi(body);
  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(function(r){return r.json()});
@@ -436,28 +446,31 @@ function load(){
  api({action:'getState'}).then(function(r){
   if(!r.ok){$('main').textContent='載入失敗：'+r.error;return;}
   data=r.data;
-  if(token&&role){mode=role==='admin'?'admin':'counter';}else mode='cadre';
+  if(token&&role){mode=role==='admin'?'admin':'counter';}else mode=readonlyMode;
   render();
  }).catch(function(e){$('main').textContent='連線失敗，請檢查網路後重新整理';});
 }
 function canOperate(){return mode==='counter'||mode==='admin'}
 function activeOrder(roomId){return data.orders.find(function(o){return o.roomId===roomId&&o.status==='open'})}
 function roomStatus(r){var o=activeOrder(r.id);if(r.manual)return r.status;return o?'使用中':'空包廂'}
-function currentSection(){return mode==='cadre'?'cadre':(mode==='admin'&&view==='admin')?'admin':'counter'}
+function currentSection(){return mode==='cadre'?'cadre':mode==='waiter'?'waiter':(mode==='admin'&&view==='admin')?'admin':'counter'}
 function switchSection(v){
  if(v==='refresh'){$('sectionSelect').value=currentSection();load();toast('重新整理中');return;}
- if(v==='counter'){if(mode==='cadre')pinPad('counter');else{view='rooms';render();}return;}
- if(v==='cadre'){if(mode==='cadre'){view='rooms';render();}else lock();return;}
+ if(v==='counter'){if(!canOperate())pinPad('counter');else{view='rooms';render();}return;}
+ if(v==='cadre'){if(canOperate())lock('cadre');else{readonlyMode='cadre';mode='cadre';view='rooms';currentRoom=null;render();}return;}
+ if(v==='waiter'){if(canOperate())lock('waiter');else{readonlyMode='waiter';mode='waiter';view='menu';currentRoom=null;render();}return;}
  if(v==='admin'){if(mode==='admin'){view='admin';render();}else pinPad('admin');return;}
 }
 function render(){
- if(mode==='cadre'&&view!=='rooms')view='rooms';
- var section=mode==='cadre'?'cadre':(mode==='admin'&&view==='admin')?'admin':'counter';
+ if(mode==='cadre')view='rooms';
+ if(mode==='waiter')view='menu';
+ var section=currentSection();
  $('sectionSelect').value=section;
  var main='';
  main+='<button class="'+(section==='counter'?'on':'')+'" onclick="switchSection(\'counter\')"><b>控台</b><small>'+
-  (mode==='cadre'?'密碼解鎖開單':'已解鎖，可開單')+'</small></button>';
+  (!canOperate()?'密碼解鎖開單':'已解鎖，可開單')+'</small></button>';
  main+='<button class="'+(section==='cadre'?'on':'')+'" onclick="switchSection(\'cadre\')"><b>帶臺</b><small>只能看目前空台</small></button>';
+ main+='<button class="'+(section==='waiter'?'on':'')+'" onclick="switchSection(\'waiter\')"><b>少爺</b><small>只能看菜，不看價錢</small></button>';
  main+='<button class="'+(section==='admin'?'on':'')+'" onclick="switchSection(\'admin\')"><b>會計</b><small>'+
   (mode==='admin'?'已登入後台':'密碼進後台')+'</small></button>';
  $('mainnav').innerHTML=main;
@@ -469,10 +482,11 @@ function render(){
  $('subnav').innerHTML=sub;
  $('hintbar').textContent=section==='admin'?'會計：幹部單、後台單、人事、菜品、報表、改密碼':
   section==='counter'?'控台：開包廂先輸入幹部、公關進出、點菜、結帳':
+  section==='waiter'?'少爺：只能看菜，不能看價錢，不能修改':
   '帶臺：只看目前空台，請到控台開包廂';
- if(mode==='cadre'){currentRoom=null;$('overlay').innerHTML='';}
- if(view==='rooms')renderRooms();else if(view==='staff')renderStaff();else renderAdmin();
- if(currentRoom&&mode!=='cadre')renderRoom();
+ if(!canOperate()){currentRoom=null;$('overlay').innerHTML='';}
+ if(view==='rooms')renderRooms();else if(view==='staff')renderStaff();else if(view==='menu')renderMenu();else renderAdmin();
+ if(currentRoom&&canOperate())renderRoom();
 }
 var roomFilter='全部';
 function renderRooms(){
@@ -510,9 +524,23 @@ function renderRooms(){
  if(!list.length)html+='<div class="card"><p class="muted">這個狀態目前沒有包廂</p></div>';
  $('main').innerHTML=html;
 }
-function lock(){
+function renderMenu(){
+ var cats=['全部'];data.products.forEach(function(p){if(p.active&&cats.indexOf(p.cat)<0)cats.push(p.cat)});
+ var list=data.products.filter(function(p){return p.active&&(cat==='全部'||p.cat===cat)});
+ var h='<div class="emptytitle">菜單（只看菜，不看價錢）</div>';
+ h+='<div class="chips">'+cats.map(function(c){
+  return '<button class="'+(cat===c?'on':'')+'" onclick="cat=\''+esc(c)+'\';renderMenu()">'+esc(c)+'</button>';
+ }).join('')+'</div>';
+ h+='<div class="menugrid">'+list.map(function(p){
+  return '<div class="menucard"><div class="mcat">'+esc(p.cat)+'</div><div class="mname">'+esc(p.name)+'</div></div>';
+ }).join('')+'</div>';
+ if(!list.length)h+='<div class="card"><p class="muted">這個分類目前沒有菜品</p></div>';
+ $('main').innerHTML=h;
+}
+function lock(target){
  var oldToken=token;
- token='';role='';mode='cadre';view='rooms';currentRoom=null;
+ readonlyMode=target==='waiter'?'waiter':'cadre';
+ token='';role='';mode=readonlyMode;view=mode==='waiter'?'menu':'rooms';currentRoom=null;
  sessionStorage.removeItem('ktvToken');sessionStorage.removeItem('ktvRole');
  closeModal();$('overlay').innerHTML='';
  if(data)render();
@@ -586,7 +614,7 @@ document.addEventListener('keydown',function(e){
 });
 function closeModal(){modalKeyHandler=null;$('modal').innerHTML=''}
 function openRoom(id){
- if(mode==='cadre'){toast('請到控台開包廂');return;}
+ if(!canOperate()){toast(mode==='waiter'?'少爺只能看菜，不能開包廂':'請到控台開包廂');return;}
  currentRoom=id;
  if(!activeOrder(id)&&canOperate()){roomTab='staff';openManagerPrompt();return;}
  roomTab='overview';renderRoom(false);
@@ -1038,6 +1066,7 @@ function editSeg(segId){
  });
 }
 function renderStaff(){
+ if(!canOperate()){$('main').innerHTML='<div class="card"><p class="muted">只有控台／會計能看公關操作。</p></div>';return;}
  var html='<h2>公關</h2>';
  if(returnRoomId){
   var rr=data.rooms.find(function(r){return r.id===returnRoomId});
@@ -1197,6 +1226,6 @@ function delRecord(col,id){if(!confirm('確定刪除？'))return;
  data[col]=data[col].filter(function(i){return i.id!==id});
  api({action:'remove',collection:col,id:id}).then(render);}
 load();
-setInterval(function(){if(mode==='cadre'&&!$('modal').innerHTML&&!document.hidden)load();else if(currentRoom&&!$('modal').innerHTML)renderRoom();},60000);
+setInterval(function(){if(!canOperate()&&!$('modal').innerHTML&&!document.hidden)load();else if(currentRoom&&!$('modal').innerHTML)renderRoom();},60000);
 </script>
 </body></html>
