@@ -676,7 +676,7 @@ function renderRooms(){
   if(roomFilter==='全部')return true;
   if(roomFilter==='清潔維修')return st==='清潔中'||st==='維修中';
   return st===roomFilter;}
- var html='<h2 style="margin:4px 0 12px">包廂牆（101–120）</h2><div class="filterrow">'+cats.map(function(c){
+ var html='<div class="filterrow">'+cats.map(function(c){
    var n=data.rooms.filter(function(r){var st=roomStatus(r);
      return c[2]===null?true:c[2]==='清潔維修'?(st==='清潔中'||st==='維修中'):st===c[2];}).length;
    return '<button class="'+(roomFilter===c[0]?'on':'')+'" onclick="roomFilter=\''+c[0]+'\';renderRooms()">'+
