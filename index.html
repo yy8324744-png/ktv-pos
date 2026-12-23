@@ -923,7 +923,7 @@ function renderRoom(keepScroll){
   window._billOrderId=o.id;
   html+='<div class="card"><h3>結帳單</h3>'+receiptHtml(o,'bill')+
    '<div class="row"><button class="primary grow" onclick="showBill(\'bill\')">放大預覽／列印'+(op?'／點數字修改':'')+'</button>'+
-   '<button class="grow" onclick="showBill(\'cadre\')">幹部單（只能看）</button>'+
+   '<button class="grow" onclick="showBill(\'cadre\')">幹部單（對帳唯讀）</button>'+
    (op?'<button class="primary grow" data-busy="結帳中…" onclick="checkout()">結帳</button>':'')+'</div>'+
    (op?'<div class="checkoutbar"><button class="primary" data-busy="結帳中…" onclick="checkout()">現金 '+money2(t.cash)+'</button><button data-busy="結帳中…" onclick="checkout()">刷卡 '+money2(t.card)+'</button></div>':'')+
    (op?'<div class="cancelweak"><button onclick="cancelOrder()">取消單</button></div>':'')+'</div>';
@@ -1129,14 +1129,20 @@ function doCheckout(method){
  save('orders',o,'結帳 '+o.roomNum+' '+method+' '+o.payment.received).then(function(){
   hideBusy();if(view==='rooms')renderRooms();showBill('bill');});
 }
+function billOverrides(o){if(!o.billDisplayOverrides)o.billDisplayOverrides={items:{},segments:{},edits:[]};if(!o.billDisplayOverrides.items)o.billDisplayOverrides.items={};if(!o.billDisplayOverrides.segments)o.billDisplayOverrides.segments={};if(!o.billDisplayOverrides.edits)o.billDisplayOverrides.edits=[];return o.billDisplayOverrides;}
 function billData(o,kind){
- if(kind==='cadre'&&o.cadreBill)return o.cadreBill;
- return{items:o.items,segments:o.segments,discount:o.discount||0};
+ /* 後台單/幹部單：原始記帳資料，對帳唯讀；結帳單：套用顯示覆寫，不記帳 */
+ if(kind!=='bill')return{items:o.items,segments:o.segments,discount:o.discount||0};
+ var ov=o.billDisplayOverrides||{items:{},segments:{}};
+ return{items:o.items.map(function(i){var x=ov.items&&ov.items[i.id];return x?Object.assign({},i,x):i;}),
+  segments:o.segments.map(function(sg){var x=ov.segments&&ov.segments[sg.id];return x?Object.assign({},sg,x):sg;}),
+  discount:ov.discount!=null?ov.discount:(o.discount||0)};
 }
 function receiptHtml(o,kind){
  var b=billData(o,kind);
  var t=totals({items:b.items,segments:b.segments,discount:b.discount});
- var title=kind==='bill'?'結帳單':kind==='cadre'?'幹部單':'後台單';
+ var title=kind==='bill'?'結帳單':kind==='cadre'?'幹部單（對帳唯讀）':'後台單（對帳唯讀）';
+ var origT=totals(o);
  var editable=kind==='bill'&&mode==='admin';
  var html='<div class="receipt"><h2>='+title+'=</h2><div class="rhead"><div>單號 '+esc(o.id.slice(-6))+
   '<br>貴賓<br>幹部 '+esc(o.managerName)+'</div><div class="rr">['+o.roomNum+']<br>'+fmtTwDate(o.bizDate)+'</div></div><hr><table>'+
@@ -1150,16 +1156,16 @@ function receiptHtml(o,kind){
    var seg=s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg;
    var amt=s.end?s.amount:seg*segRate(s);
    var ed=editable?' class="editable" tabindex="0" role="button" aria-label="點按修改節數" onclick="editSeg(\''+s.id+'\')"':'';
-   var hed=(editable||(kind==='cadre'&&mode==='admin'))?' class="editable" tabindex="0" role="button" aria-label="點按快速改一小時報價" onclick="editSegHourly(\''+s.id+'\',\''+kind+'\')"':'';
+   var hed=editable?' class="editable" tabindex="0" role="button" aria-label="點按快速改一小時報價（不記帳）" onclick="editSegHourly(\''+s.id+'\',\''+kind+'\')"':'';
    return '<tr><td>'+esc(s.name)+'</td><td>'+s.type+'</td><td>'+segText(s,Date.now())+'</td>'+
    '<td class="r"'+hed+'>'+money(segHourly(s))+'/小時<br><span class="muted">一節 '+money(segRate(s))+'</span></td>'+
    '<td class="r"'+ed+'>'+seg+'節</td><td class="r">'+money(amt)+'</td></tr>'}).join('')+
   '</table><p style="text-align:right">（'+t.segCount+' 節）代支小計 '+money2(t.segSum)+
   (b.discount?'（折讓 '+money(b.discount)+'）':'')+'</p><hr>'+
   (o.status==='open'?'<p class="muted" style="text-align:right">進行中試算，尚未結帳</p>':'')+'<p class="big" style="text-align:right">應收合計 '+money2(t.cash)+'</p>'+
-  '<div class="tot"><div>'+(kind==='bill'&&o.payment&&o.payment.method==='現金'?'現金實收':'現金應收')+'<br>'+money2(kind==='bill'&&o.payment&&o.payment.method==='現金'?o.payment.received:t.cash)+'</div><div>'+(kind==='bill'&&o.payment&&o.payment.method==='刷卡'?'刷卡實收':'刷卡應收')+'<br>'+money2(kind==='bill'&&o.payment&&o.payment.method==='刷卡'?o.payment.received:t.card)+
+  '<div class="tot"><div>'+(kind!=='bill'&&o.payment&&o.payment.method==='現金'?'現金實收':'現金應收')+'<br>'+money2(kind!=='bill'&&o.payment&&o.payment.method==='現金'?o.payment.received:t.cash)+'</div><div>'+(kind!=='bill'&&o.payment&&o.payment.method==='刷卡'?'刷卡實收':'刷卡應收')+'<br>'+money2(kind!=='bill'&&o.payment&&o.payment.method==='刷卡'?o.payment.received:t.card)+
   '<br><span class="cardrule">刷卡＝現金÷0.9進位到百元</span></div></div>'+
-  (kind==='bill'?'<p class="big" style="text-align:right">實際付款方式：'+(o.payment?esc(o.payment.method)+'，實收 '+money2(o.payment.received)+'（應收 '+money2(t.cash)+'，差額 '+money2(o.payment.received-t.cash)+'）':'尚未結帳')+'</p>':'');
+  (kind==='bill'?'<p class="muted" style="text-align:right">結帳單修改不記帳，僅供現場說明；記帳金額以後台單為準</p><p class="big" style="text-align:right">記帳實際付款方式：'+(o.payment?esc(o.payment.method)+'，實收 '+money2(o.payment.received)+'（記帳應收 '+money2(origT.cash)+'，差額 '+money2(o.payment.received-origT.cash)+'）':'尚未結帳')+'</p>':kind==='cadre'?'<p class="muted" style="text-align:right">幹部單與後台單一致，對帳唯讀，不能修改</p>':'<p class="muted" style="text-align:right">後台單是對帳用的，不能改；金額以原始記帳為準</p>');
  if(kind==='backend'){
   html+='<hr><h3>後台資料</h3><p>營業日 '+fmtTwDate(o.bizDate)+'<br>付款 '+(o.payment?o.payment.method+' '+money(o.payment.received):'未結帳')+
    '<br>招待 '+(b.items.filter(function(i){return i.comp}).map(function(i){return esc(itemName(i))}).join('、')||'無')+
@@ -1174,12 +1180,12 @@ function showBill(kind){
  $('modal').innerHTML='<div class="modal"><div class="box" style="width:min(560px,100%)">'+receiptHtml(o,kind)+
   '<div class="row" style="margin-top:12px"><button class="primary grow" onclick="printBill(\''+kind+'\')">列印預覽／列印</button>'+
   '<button onclick="closeModal()">關閉</button></div>'+
-  (kind==='bill'&&mode==='admin'?'<div class="editnote">'+(o.status==='open'?'點品名或數字可修改，會留紀錄':'時間晚了也可回改：點品名或數字，確認後修改並留原值／新值紀錄')+'</div>':kind==='cadre'&&mode==='admin'?'<div class="editnote">幹部報單快速改：點一小時報價輸入（如1800→一節300），代支自動重算並留紀錄</div>':'<div class="readonlynote">後台單唯讀顯示，修改請用結帳單／幹部單</div>')+'</div></div>';
+  (kind==='bill'&&mode==='admin'?'<div class="editnote">結帳單修改不記帳，僅供現場說明：點品名或數字可修改顯示／列印，不進報表、不改後台單</div>':kind==='cadre'?'<div class="readonlynote">幹部單（對帳唯讀）：與後台單一致，不能修改</div>':'<div class="readonlynote">後台單（對帳唯讀）：是對帳用的，不能改；只有結帳單可以改顯示</div>')+'</div></div>';
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
 }
 function printBill(kind){
  var o=data.orders.find(function(x){return x.id===window._billOrderId});
- $('printArea').innerHTML=receiptHtml(o,kind).replace(/ class="editable" onclick="[^"]*"/g,'');
+ $('printArea').innerHTML=receiptHtml(o,kind).replace(/ class="editable"[^>]*?onclick="[^"]*"/g,'');
  window.print();
 }
 function numPad(title,init,cb){
@@ -1206,52 +1212,58 @@ function numPad(title,init,cb){
 function confirmModal(title,body,okLabel,fn,onCancel){askModal(title,body,[{label:'返回',back:true,fn:onCancel||null},{label:okLabel,cls:'primary',fn:fn}]);}
 function textModal(title,init,cb){$('modal').innerHTML='<div class="modal"><div class="box"><h3>'+esc(title)+'</h3><label>內容<input id="tmVal" value="'+esc(init)+'" autocomplete="off"></label><p class="formerr" id="tmErr"></p><div class="row"><button class="primary grow" id="tmGo">確定</button><button onclick="closeModal()">取消</button></div></div></div>';setModalKeys(function(e){if(e.key==='Enter'){$('tmGo').click();return true;}if(e.key==='Escape'){closeModal();return true;}return false;});$('tmVal').focus();$('tmVal').select();$('tmGo').onclick=function(){var v=$('tmVal').value.trim();if(!v){$('tmErr').textContent='不能空白';return;}cb(v);};}
 function guardEdit(o,what,fn,returnKind){if(mode!=='admin'){toast('只有會計能修改');return;}if(o.status==='open'){fn();return;}var t=totals(o);confirmModal('回改'+orderStatusText(o.status)+'單','單號 '+esc(o.id.slice(-6))+'｜包廂 '+o.roomNum+'｜狀態「'+orderStatusText(o.status)+'」<br>原應收 '+money2(t.cash)+(o.payment?'｜原實收 '+money2(o.payment.received)+'（'+esc(o.payment.method)+'）':'')+'<br>確定要回改「'+esc(what)+'」？會留原值、新值與時間紀錄。','確定回改',fn,returnKind?function(){window._billOrderId=o.id;showBill(returnKind);}:null);}
-function afterBillEdit(o,kind){var t=totals(o);if(o.status==='checked'&&o.payment){var old=o.payment.received;o.payment.received=o.payment.method==='刷卡'?t.card:t.cash;if(old!==o.payment.received)o.edits.push(fmtTwTime(Date.now())+' 實收 '+money2(old)+' → '+money2(o.payment.received));}save('orders',o,'會計回改單據 '+o.roomNum).then(function(){showBill(kind);render();});}
+function afterBillEdit(o,kind){/* 結帳單顯示修改不記帳：不動 payment/原始 items/segments，報表與後台單不變 */save('orders',o,'結帳單顯示修改（不記帳） '+o.roomNum).then(function(){showBill('bill');render();});}
 function restoreOrder(oid){var o=data.orders.find(function(x){return x.id===oid});if(!o)return;if(data.orders.some(function(x){return x.id!==oid&&x.roomNum===o.roomNum&&x.status==='open'})){toast(o.roomNum+' 已有進行中單，不能恢復重複單');return;}confirmModal('恢復取消單','確定把 '+o.roomNum+' 取消單恢復為進行中？會留紀錄。','確定恢復',function(){o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 狀態 已取消 → 進行中（恢復）');o.status='open';save('orders',o,'恢復取消單 '+o.roomNum).then(render);});}
 function editBill(kind,itemId,field){
+ if(kind!=='bill'){toast(kind==='backend'?'後台單是對帳用的，不能改':'幹部單對帳唯讀，不能改');return;}
  var o=data.orders.find(function(x){return x.id===window._billOrderId});
- if(!o||mode!=='admin'){toast('只有會計能修改');return;}
- var i=o.items.find(function(x){return x.id===itemId});
- guardEdit(o,field==='name'?'品名':field==='price'?'單價':'數量',function(){
-  if(field==='name'){textModal('修改品名',i.name,function(v){o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 品名 '+i.name+' → '+v);i.name=v;afterBillEdit(o,kind);});return;}
-  numPad(field==='price'?'單價':'數量',i[field],function(v){if(v<0){toast('不能是負數');return;}if(field==='qty'&&v<1){toast('數量至少1，要移除請刪除品項');return;}if(field==='price'&&v===0&&!i.comp){toast('單價0請改用招待，不要直接改0');return;}confirmModal('確認修改',esc(i.name)+' '+(field==='price'?'單價':'數量')+' '+i[field]+' → '+v+'，確定儲存？','確定儲存',function(){o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' '+i.name+' '+(field==='price'?'單價':'數量')+' '+i[field]+' → '+v);i[field]=v;afterBillEdit(o,kind);},function(){window._billOrderId=o.id;showBill(kind);});});
- },kind);
+ if(!o||mode!=='admin'){toast('只有會計能修改結帳單顯示');return;}
+ var orig=o.items.find(function(x){return x.id===itemId});if(!orig)return;
+ var disp=billData(o,'bill').items.find(function(x){return x.id===itemId});
+ var ov=billOverrides(o);ov.items[itemId]=ov.items[itemId]||{};
+ if(field==='name'){textModal('修改結帳單品名（不記帳）',disp.name,function(v){ov.edits.push(fmtTwTime(Date.now())+' 結帳單品名 '+disp.name+' → '+v+'（不記帳）');ov.items[itemId].name=v;afterBillEdit(o,'bill');});return;}
+ numPad(field==='price'?'結帳單單價（不記帳）':'結帳單數量（不記帳）',disp[field],function(v){if(v<0){toast('不能是負數');return;}if(field==='qty'&&v<1){toast('數量至少1');return;}if(field==='price'&&v===0&&!orig.comp){toast('單價0請改用招待，不要直接改0');return;}confirmModal('確認結帳單顯示修改',esc(disp.name)+' '+(field==='price'?'單價':'數量')+' '+disp[field]+' → '+v+'<br>只改結帳單顯示／列印，不記帳、不進報表、不改後台單。','確定修改顯示',function(){ov.edits.push(fmtTwTime(Date.now())+' 結帳單 '+disp.name+' '+(field==='price'?'單價':'數量')+' '+disp[field]+' → '+v+'（不記帳）');ov.items[itemId][field]=v;afterBillEdit(o,'bill');},function(){window._billOrderId=o.id;showBill('bill');});});
 }
 function editSeg(segId){
  var o=data.orders.find(function(x){return x.id===window._billOrderId});
- if(!o||mode!=='admin'){toast('只有會計能修改');return;}
- var s=o.segments.find(function(x){return x.id===segId});
- guardEdit(o,'公關節數',function(){var old=s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg;numPad('節數',old,function(v){if(v<0){toast('節數不能是負數');return;}o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' '+s.name+' 節數 '+old+' → '+v);if(v>200){toast('節數太大，請確認');return;}if(!s.end){s.end=Date.now();var st=data.staff.find(function(x){return x.id===s.staffId});if(st){st.status='上班';st.currentRoomId='';save('staff',st);}}s.seg=v;s.amount=v*segRate(s);afterBillEdit(o,'bill');});},'bill');
+ if(!o||mode!=='admin'){toast('只有會計能修改結帳單顯示');return;}
+ var orig=o.segments.find(function(x){return x.id===segId});if(!orig)return;
+ var disp=billData(o,'bill').segments.find(function(x){return x.id===segId});
+ var old=disp.end?disp.seg:segCalc(disp.type,disp.start,Date.now()).seg;
+ numPad('結帳單節數（不記帳）',old,function(v){if(v<0){toast('節數不能是負數');return;}if(v>200){toast('節數太大，請確認');return;}
+  confirmModal('確認結帳單顯示修改',esc(disp.name)+' 節數 '+old+' → '+v+'<br>只改結帳單顯示，不記帳、不改公關節數統計。','確定修改顯示',function(){var ov=billOverrides(o);ov.segments[segId]=ov.segments[segId]||{};ov.segments[segId].seg=v;ov.segments[segId].end=orig.end||Date.now();ov.segments[segId].amount=v*segRate(disp);ov.edits.push(fmtTwTime(Date.now())+' 結帳單 '+disp.name+' 節數 '+old+' → '+v+'（不記帳）');afterBillEdit(o,'bill');},function(){window._billOrderId=o.id;showBill('bill');});});
 }
 function applySegHourly(o,s,h,kind){
+ if(kind&&kind!=='bill'){toast(kind==='backend'?'後台單是對帳用的，不能改':'幹部單對帳唯讀，不能改');return false;}
  if(!isFinite(h)||h<0){toast('一小時報價不能是負數');return false;}
- var oldH=segHourly(s),oldR=segRate(s),newR=segFromHourly(h);
- var seg=s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg;
- o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' '+s.name+' 一小時報價 '+money2(oldH)+'（一節 '+money2(oldR)+'） → '+money2(h)+'（一節 '+money2(newR)+'），代支 '+seg+'節×'+money2(newR)+'='+money2(seg*newR));
- s.hourlyRate=h;s.segRate=newR;if(s.end)s.amount=seg*newR;
- afterBillEdit(o,kind||'bill');return true;
+ var disp=billData(o,'bill').segments.find(function(x){return x.id===s.id})||s;
+ var oldH=segHourly(disp),oldR=segRate(disp),newR=segFromHourly(h);
+ var seg=disp.end?disp.seg:segCalc(disp.type,disp.start,Date.now()).seg;
+ var ov=billOverrides(o);ov.segments[s.id]=ov.segments[s.id]||{};
+ ov.segments[s.id].hourlyRate=h;ov.segments[s.id].segRate=newR;ov.segments[s.id].seg=seg;ov.segments[s.id].end=disp.end||Date.now();ov.segments[s.id].amount=seg*newR;
+ ov.edits.push(fmtTwTime(Date.now())+' 結帳單 '+disp.name+' 一小時報價 '+money2(oldH)+'（一節 '+money2(oldR)+'） → '+money2(h)+'（一節 '+money2(newR)+'），顯示代支 '+seg+'節×'+money2(newR)+'='+money2(seg*newR)+'（不記帳）');
+ afterBillEdit(o,'bill');return true;
 }
 function editSegHourly(segId,kind){
  kind=kind||'bill';
+ if(kind!=='bill'){toast(kind==='backend'?'後台單是對帳用的，不能改':'幹部單對帳唯讀，不能改');return;}
  var o=data.orders.find(function(x){return x.id===window._billOrderId});
- if(!o||mode!=='admin'){toast('只有會計能修改');return;}
- var b=billData(o,kind),s=(b.segments||[]).find(function(x){return x.id===segId});
- if(!s)return;
- guardEdit(o,s.name+' 一小時報價',function(){
-  var cur=segHourly(s);
-  $('modal').innerHTML='<div class="modal"><div class="box"><h3>'+esc(s.name)+' 幹部報單：一小時多少？</h3>'+
-  '<p class="muted">一節10分鐘＝一小時÷6。例：1800/小時 → 一節300。代支＝節數×一節，自動重算應收／實收。</p>'+
-  '<label>一小時報價<input id="hourlyVal" type="number" inputmode="numeric" min="0" value="'+cur+'"></label>'+
-  '<p class="big" id="hourlyHint"></p><p class="formerr" id="hourlyErr"></p>'+
-  '<div class="row"><button class="primary grow" id="hourlyGo">確定</button><button id="hourlyCancel">取消</button></div></div></div>';
-  function hint(){var h=Number($('hourlyVal').value);$('hourlyHint').textContent=isFinite(h)&&h>=0?('一節 '+money2(segFromHourly(h))):'';}
-  hint();$('hourlyVal').addEventListener('input',hint);
-  $('hourlyCancel').onclick=function(){window._billOrderId=o.id;showBill(kind);};
-  setModalKeys(function(e){if(e.key==='Enter'){$('hourlyGo').click();return true;}if(e.key==='Escape'){$('hourlyCancel').click();return true;}return false;});
-  $('hourlyVal').focus();$('hourlyVal').select();
-  $('hourlyGo').onclick=function(){var h=Number($('hourlyVal').value);if(!isFinite(h)||h<0){$('hourlyErr').textContent='一小時報價不能是負數';$('hourlyVal').focus();return;}
-   confirmModal('確認快速改節費',esc(s.name)+' 一小時 '+money2(segHourly(s))+'（一節 '+money2(segRate(s))+'） → '+money2(h)+'（一節 '+money2(segFromHourly(h))+'），確定儲存？','確定儲存',function(){applySegHourly(o,s,h,kind);},function(){window._billOrderId=o.id;showBill(kind);});};
- },kind);
+ if(!o||mode!=='admin'){toast('只有會計能修改結帳單顯示');return;}
+ var orig=o.segments.find(function(x){return x.id===segId});if(!orig)return;
+ var s=billData(o,'bill').segments.find(function(x){return x.id===segId});
+ var cur=segHourly(s);
+ $('modal').innerHTML='<div class="modal"><div class="box"><h3>'+esc(s.name)+' 結帳單一小時多少？（不記帳）</h3>'+
+ '<p class="muted">一節10分鐘＝一小時÷6。例：1800/小時 → 一節300。只改結帳單顯示代支，不記帳、不進報表、不改後台單。</p>'+
+ '<label>一小時報價<input id="hourlyVal" type="number" inputmode="numeric" min="0" value="'+cur+'"></label>'+
+ '<p class="big" id="hourlyHint"></p><p class="formerr" id="hourlyErr"></p>'+
+ '<div class="row"><button class="primary grow" id="hourlyGo">確定</button><button id="hourlyCancel">取消</button></div></div></div>';
+ function hint(){var h=Number($('hourlyVal').value);$('hourlyHint').textContent=isFinite(h)&&h>=0?('一節 '+money2(segFromHourly(h))):'';}
+ hint();$('hourlyVal').addEventListener('input',hint);
+ $('hourlyCancel').onclick=function(){window._billOrderId=o.id;showBill('bill');};
+ setModalKeys(function(e){if(e.key==='Enter'){$('hourlyGo').click();return true;}if(e.key==='Escape'){$('hourlyCancel').click();return true;}return false;});
+ $('hourlyVal').focus();$('hourlyVal').select();
+ $('hourlyGo').onclick=function(){var h=Number($('hourlyVal').value);if(!isFinite(h)||h<0){$('hourlyErr').textContent='一小時報價不能是負數';$('hourlyVal').focus();return;}
+  confirmModal('確認結帳單顯示修改',esc(s.name)+' 一小時 '+money2(segHourly(s))+'（一節 '+money2(segRate(s))+'） → '+money2(h)+'（一節 '+money2(segFromHourly(h))+'）<br>只改結帳單顯示，不記帳。','確定修改顯示',function(){applySegHourly(o,orig,h,'bill');},function(){window._billOrderId=o.id;showBill('bill');});};
 }
 function renderStaff(){
  if(!canOperate()){$('main').innerHTML='<div class="card"><p class="muted">只有控台／會計能看公關操作。</p></div>';return;}
@@ -1389,7 +1401,7 @@ function renderAdmin(){
    '<span class="ops"><button onclick="window._billOrderId=\''+o.id+'\';showBill(\'bill\')">結帳單</button>'+
    '<button onclick="window._billOrderId=\''+o.id+'\';showBill(\'cadre\')">幹部單</button>'+
    '<button onclick="window._billOrderId=\''+o.id+'\';showBill(\'backend\')">後台單</button>'+
-   '<button onclick="editCadreBill(\''+o.id+'\')">改幹部單</button>'+(o.hold?'<button class="returnbtn" onclick="returnHeldOrder(\''+o.id+'\')">回單處理</button><button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">改掛單</button>':o.status!=='cancelled'?'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">掛單</button>':'')+(o.status==='cancelled'?'<button onclick="restoreOrder(\''+o.id+'\')">恢復此單</button>':'')+'</span></div>'}).join('')||'<div class="emptybox">'+((orderSearch||orderStatus!=='全部')?'搜尋無結果，請換關鍵字或清除篩選':'尚無單據')+'</div>';
+   ''+(o.hold?'<button class="returnbtn" onclick="returnHeldOrder(\''+o.id+'\')">回單處理</button><button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">改掛單</button>':o.status!=='cancelled'?'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">掛單</button>':'')+(o.status==='cancelled'?'<button onclick="restoreOrder(\''+o.id+'\')">恢復此單</button>':'')+'</span></div>'}).join('')||'<div class="emptybox">'+((orderSearch||orderStatus!=='全部')?'搜尋無結果，請換關鍵字或清除篩選':'尚無單據')+'</div>';
   html+=(list.length>orderLimit?'<button class="primary" onclick="orderLimit+=50;render()">載入更多（已顯示 '+Math.min(orderLimit,list.length)+'／'+list.length+'）</button>':'')+'</div>';
  }
  if(adminTab==='staff'||adminTab==='managers'||adminTab==='agencies'||adminTab==='products')html+=crudHtml(adminTab);
@@ -1406,7 +1418,7 @@ function renderAdmin(){
    byDay[o.bizDate]=byDay[o.bizDate]||{n:0,sum:0,seg:0};
    byDay[o.bizDate].n++;byDay[o.bizDate].sum+=recv;byDay[o.bizDate].seg+=t.segCount;
   });
-  html+='<div class="card"><h3>報表（07:00切日）</h3><div class="adminfilter">'+
+  html+='<div class="card"><h3>報表（07:00切日）</h3><p class="muted">報表對帳以後台單／原始記帳金額為準；結帳單顯示修改不記帳，不進報表。</p><div class="adminfilter">'+
    '<label>起日<input type="date" id="reportFrom" value="'+r.from+'" onchange="applyReportRange()"></label>'+
    '<label>迄日<input type="date" id="reportTo" value="'+r.to+'" onchange="applyReportRange()"></label>'+
    '<button class="primary" onclick="applyReportRange()">套用日期</button>'+
@@ -1442,11 +1454,7 @@ function renderAdmin(){
  html+='</div>';
  $('main').innerHTML=html;
 }
-function editCadreBill(oid){
- var o=data.orders.find(function(x){return x.id===oid});
- if(!o||mode!=='admin'){toast('只有會計能修改');return;}
- guardEdit(o,'幹部單折讓',function(){if(!o.cadreBill)o.cadreBill=JSON.parse(JSON.stringify({items:o.items,segments:o.segments,discount:o.discount||0}));var old=o.cadreBill.discount||0;numPad('幹部單折讓金額',old,function(v){if(v<0){toast('折讓不能是負數');return;}if(v>totals(o).cash+(o.discount||0)){toast('折讓不能大於應收');return;}o.cadreBill.discount=v;o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 幹部單折讓 '+old+' → '+v);save('orders',o,'會計修改幹部單 '+o.roomNum).then(function(){window._billOrderId=oid;showBill('cadre');render();});});});
-}
+function editCadreBill(oid){toast('幹部單與後台單一致，對帳唯讀，不能修改；只有結帳單可以改顯示（不記帳）');}
 function changePin(which){
  $('modal').innerHTML='<div class="modal"><div class="box"><h3>'+'改會計密碼'+'</h3>'+
  '<p class="muted">密碼至少4碼，建議6碼。兩次輸入要一樣。</p>'+
