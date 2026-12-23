@@ -633,15 +633,15 @@ function save(col,item,log){
  return api({action:'save',collection:col,item:item,log:log}).then(function(r){
   done();
   if(!r.ok){toast('未儲存：'+r.error+'，已重新載入');load();}else if(_saveBusy<=0)toast('已儲存');return r;
- },function(e){done();throw e;});
+ },function(e){done();toast('未儲存：連線失敗，已重新載入確認');load();return{ok:false,error:'連線失敗'};});
 }
 var lastLoadAt=null;function manualRefresh(){toast('更新中…');load();}function load(){
  api({action:'getState'}).then(function(r){
-  if(!r.ok){$('main').textContent='載入失敗：'+r.error;return;}
+  if(!r.ok){if(data)toast('更新失敗：'+r.error+'，先看舊資料');else $('main').textContent='載入失敗：'+r.error;return;}
   data=r.data;lastLoadAt=Date.now();var lu=$('lastUpd');if(lu)lu.textContent='最後更新 '+new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false});
   if(token&&role==='admin'){mode='admin';view='admin';}else{mode='locked';view='admin';}
   render();if(mode==='admin'&&currentRoom)renderRoom();
- }).catch(function(e){$('main').textContent='連線失敗，請檢查網路後重新整理';});
+ }).catch(function(e){if(data){toast('更新失敗，先看舊資料，檢查網路後再重新整理');}else{$('main').textContent='連線失敗，請檢查網路後重新整理';}});
 }
 function canOperate(){return mode==='admin'}
 function activeOrder(roomId){return data.orders.find(function(o){return o.roomId===roomId&&o.status==='open'})}
@@ -695,7 +695,9 @@ function renderRooms(){
  var html='<div class="rooms">'+list.map(function(r){
   var o=activeOrder(r.id),st=roomStatus(r);
   var holdOrder=o&&o.hold?o:data.orders.find(function(x){return (x.roomId===r.id||x.roomNum===r.num)&&x.hold});
-  var meta=o?('開單 '+notation(o.openedAt)+' · 公關 '+o.segments.filter(function(x){return !x.end}).length+' 位在包廂'):(holdOrder?'掛單待回':'');
+  var dupN=data.orders.filter(function(x){return x.roomNum===r.num&&x.status==='open'}).length;
+  var elapsed=o?Math.max(0,Math.floor((Date.now()-o.openedAt)/60000)):0;
+  var meta=o?('開單 '+notation(o.openedAt)+' · 已開 '+(elapsed>=60?Math.floor(elapsed/60)+'小時'+(elapsed%60)+'分':elapsed+'分')+' · 公關 '+o.segments.filter(function(x){return !x.end}).length+' 位在包廂'+(dupN>1?' · ⚠重複單'+dupN+'張':'')):(holdOrder?'掛單待回':'');
   var hold=holdOrder?holdInfo(holdOrder):null;
   var holdHtml=hold?'<span class="holdmark '+(hold.level==='overdue'?'overdue':'')+'">掛單中 · '+(hold.remain<0?'逾期 '+(-hold.remain)+' 天':hold.remain===0?'今天要回':'剩 '+hold.remain+' 天')+'</span>':'';
   return '<button class="room stcard-'+st+'" onclick="openRoom(\''+r.id+'\')"><div class="mgr">'+esc(o?o.managerName:(holdOrder?holdOrder.managerName:''))+'</div>'+
@@ -1046,7 +1048,7 @@ function openOrder(mid){
 }
 function setManager(mid){var o=curOrder(),m=data.managers.find(function(x){return x.id===mid});if(!o||!m)return;
  o.managerId=mid;o.managerName=m.name;saveOrder(o);}
-function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===currentRoom});
+function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===currentRoom});if(activeOrder(currentRoom)&&s==='空包廂'){toast('還有進行中單，不能設空包廂，先結帳或取消單');return;}
  r.status=s;r.manual=true;if(view==='rooms')renderRooms();save('rooms',r).then(function(){renderRoom();});}
 function enterRoom(sid,roomId){
  var s=data.staff.find(function(x){return x.id===sid});
@@ -1103,9 +1105,9 @@ function customItemModal(p){
  };
 }
 function qtyItem(id,d){var o=curOrder();if(!o)return;var i=o.items.find(function(x){return x.id===id});if(!i)return;
- i.qty+=d;if(i.qty<1)o.items=o.items.filter(function(x){return x.id!==id});saveOrder(o);}
+ if(d<0&&i.qty<=1){toast('數量最少1，要拿掉請按刪除');return;}i.qty+=d;saveOrder(o);}
 function delItem(id){var o=curOrder();if(!o)return;o.items=o.items.filter(function(x){return x.id!==id});saveOrder(o);}
-function clearItems(){var o=curOrder();if(!o)return;o.items=[];saveOrder(o);}
+function clearItems(){var o=curOrder();if(!o||!o.items.length)return;confirmModal('清空餐點','確定清空 '+o.roomNum+' 已點餐點？','確定清空',function(){o.items=[];saveOrder(o);},function(){renderRoom();});}
 function toggleComp(id){var o=curOrder();if(!o)return;var i=o.items.find(function(x){return x.id===id});if(!i)return;i.comp=!i.comp;saveOrder(o);}
 function askModal(title,body,buttons){
  $('modal').innerHTML='<div class="modal"><div class="box"><h2>'+esc(title)+'</h2><p class="big">'+body+'</p>'+
@@ -1136,6 +1138,7 @@ function doCancelOrder(){var o=curOrder();if(!o||o.status!=='open')return;o.stat
  var staffToSave=[];
  o.segments.forEach(function(s){if(!s.end){s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*segRate(s);
   var st=data.staff.find(function(x){return x.id===s.staffId});if(st){st.status='上班';st.currentRoomId='';staffToSave.push(st);}}});
+ var rm2=data.rooms.find(function(x){return x.id===o.roomId});if(rm2){rm2.manual=false;rm2.status='空包廂';api({action:'save',collection:'rooms',item:rm2});}
  view='rooms';closeRoom();toast('單據已取消');
  staffToSave.forEach(function(st){api({action:'save',collection:'staff',item:st});});
  api({action:'save',collection:'orders',item:o,log:'取消單 '+o.roomNum}).then(function(r){
@@ -1152,7 +1155,7 @@ function checkout(){
  var t=totals(proj);
  askModal('結帳 '+o.roomNum,
   (open.length?'還有 '+open.length+' 位公關沒出包廂，結帳時一起結算。<br>':'')+
-  '合計 '+money2(t.cash)+'，選付款方式：',[
+  (t.cash<=0?'⚠這張單合計 $0，確定要結帳？<br>':'')+'合計 '+money2(t.cash)+'，選付款方式：',[
   {label:'現金 '+money2(t.cash),cls:'primary',fn:function(){doCheckout('現金');}},
   {label:'刷卡 '+money2(t.card),fn:function(){doCheckout('刷卡');}},
   {label:'返回',fn:null}
@@ -1167,9 +1170,10 @@ function doCheckout(method){
  var t=totals(o);
  o.payment={method:method,received:method==='現金'?t.cash:t.card,at:Date.now()};
  o.status='checked';
+ var rm=data.rooms.find(function(x){return x.id===o.roomId});if(rm){rm.manual=false;rm.status='空包廂';save('rooms',rm);}
  if(view==='rooms')renderRooms();
- save('orders',o,'結帳 '+o.roomNum+' '+method+' '+o.payment.received).then(function(){
-  hideBusy();if(view==='rooms')renderRooms();showBill('bill');});
+ save('orders',o,'結帳 '+o.roomNum+' '+method+' '+o.payment.received).then(function(r){
+  hideBusy();if(!r.ok)return;if(view==='rooms')renderRooms();showBill('bill');});
 }
 function billOverrides(o){if(!o.billDisplayOverrides)o.billDisplayOverrides={items:{},segments:{},edits:[]};if(!o.billDisplayOverrides.items)o.billDisplayOverrides.items={};if(!o.billDisplayOverrides.segments)o.billDisplayOverrides.segments={};if(!o.billDisplayOverrides.edits)o.billDisplayOverrides.edits=[];return o.billDisplayOverrides;}
 function billData(o,kind){
@@ -1697,7 +1701,7 @@ function renderAdmin(){
    '<div class="adminfilter"><label>搜尋房號／幹部／單號<input id="orderSearch" value="'+esc(orderSearch)+'" placeholder="例如 101、阿明、單號末6碼" oninput="orderSearch=this.value;clearTimeout(window._sfT);window._sfT=setTimeout(function(){var v=orderSearch;render();var el=document.getElementById(\'orderSearch\');if(el){el.focus();el.setSelectionRange(v.length,v.length);}},250)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';orderSearch=\'\';render();}"></label>'+
    '<select id="orderStatus" aria-label="狀態篩選" onchange="orderStatus=this.value;orderLimit=50;render()">'+[['全部','全部狀態'],['unsettled','未消帳'],['hold','掛單中'],['open','進行中'],['checked','已結帳'],['settled','已消帳'],['cancelled','已取消']].map(function(x){
      return '<option value="'+x[0]+'"'+(orderStatus===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'+
-   '<select aria-label="排序" onchange="orderSort=this.value;orderLimit=50;render()"><option value="new"'+(orderSort==='new'?' selected':'')+'>最新在前</option><option value="amount"'+(orderSort==='amount'?' selected':'')+'>金額大到小</option><option value="room"'+(orderSort==='room'?' selected':'')+'>包廂號</option></select><button class="primary" onclick="applyOrderFilter()">搜尋</button><button onclick="orderSearch=\'\';orderStatus=\'全部\';orderRange=\'all\';orderFrom=\'\';orderTo=\'\';orderLimit=50;render()\">清除</button></div><p class="muted">共 '+list.length+' 筆，已顯示 '+Math.min(orderLimit,list.length)+' 筆'+(_rng.from?'（'+fmtTwDate(_rng.from)+'～'+fmtTwDate(_rng.to)+'）':'（全部日期）')+'</p>';
+   '<select aria-label="排序" onchange="orderSort=this.value;orderLimit=50;render()"><option value="new"'+(orderSort==='new'?' selected':'')+'>最新在前</option><option value="amount"'+(orderSort==='amount'?' selected':'')+'>金額大到小</option><option value="room"'+(orderSort==='room'?' selected':'')+'>包廂號</option></select><button class="primary" onclick="applyOrderFilter()">搜尋</button><button onclick="orderSearch=\'\';orderStatus=\'全部\';orderRange=\'all\';orderFrom=\'\';orderTo=\'\';orderLimit=50;render()\">清除</button></div>'+(function(){var u=data.orders.filter(isUnsettled);return u.length?'<p class="big">未消帳 '+u.length+' 筆，合計 '+money2(u.reduce(function(a,o){return a+totals(o).cash},0))+'</p>':''})()+'<p class="muted">共 '+list.length+' 筆，已顯示 '+Math.min(orderLimit,list.length)+' 筆'+(_rng.from?'（'+fmtTwDate(_rng.from)+'～'+fmtTwDate(_rng.to)+'）':'（全部日期）')+'</p>';
   var dupShown=dupList.filter(function(rn){return list.some(function(o){return String(o.roomNum)===String(rn)&&o.status==='open'})});
   if(dupShown.length)html+='<div class="readonlynote">注意：'+dupShown.join('、')+' 包廂各有重複進行中單，請會計確認後回改或恢復/取消，避免報表重複</div>';
   html+='<div class="orderhead"><span>單號</span><span>包廂</span><span>幹部</span><span>營業日</span><span>時間</span><span>狀態</span><span style="text-align:right">應收／實收</span><span>操作</span></div>';
@@ -1929,7 +1933,7 @@ function editRecord(col,id){
   var sv=$('recSave');sv.disabled=true;sv.textContent='儲存中…';save(col,x,saveLog||undefined).then(function(){closeModal();render();toast(col==='agencies'?(id?'經紀公司已儲存':'經紀公司已新增，公關／幹部表單可選了'):col==='managers'&&!id?'幹部已新增，單據搜尋可用了':saveLog?'換經紀公司已儲存並留紀錄':'已儲存');}).catch(function(){sv.disabled=false;sv.textContent='儲存';$('recErr').textContent='儲存失敗，請再試';});
  };
 }
-function toggleActive(col,id){var x=data[col].find(function(i){return i.id===id});var to=x.active===false?'啟用':'停用';
+function toggleActive(col,id){var x=data[col].find(function(i){return i.id===id});var to=x.active===false?'啟用':'停用';if(col==='staff'&&to==='停用'&&x.currentRoomId){toast('公關在包廂中，先出包廂再停用');return;}
  var bound=col==='agencies'?data.staff.concat(data.managers).filter(function(y){return y.agencyId===id}).length:col==='managers'?managerBoundOrders(x).length:0;
  var boundTxt=bound&&to==='停用'?(col==='managers'?'此幹部已有 '+bound+' 張單據，停用不刪單據，之後搜尋仍查得到。':'目前綁定 '+bound+' 人，停用後新表單下拉不再顯示，已綁定的人保留。'):'';
  confirmModal(to+'確認','確定'+to+'「'+esc(x.name)+'」？'+boundTxt,'確定'+to,function(){x.active=x.active===false?true:false;save(col,x).then(render);});}
