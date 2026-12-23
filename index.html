@@ -200,12 +200,32 @@ nav button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-sha
 .dishcard .dcat{font-size:13px;color:var(--muted);font-weight:700}
 .dishcard .dname{font-size:18px;font-weight:800;margin:2px 0}
 .dishcard .dprice{color:var(--blue);font-weight:800;font-size:17px;margin-bottom:10px}
-#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--blue);color:#fff;
- border-radius:999px;padding:13px 28px;font-weight:700;font-size:16px;box-shadow:0 14px 34px rgba(29,95,214,.38);
- opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:92vw;text-align:center}
-#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;right:16px;bottom:16px;transform:translateY(8px);background:var(--blue);color:#fff;
+ border-radius:999px;padding:8px 18px;font-weight:700;font-size:14px;box-shadow:0 10px 26px rgba(29,95,214,.32);
+ opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:80;max-width:60vw;text-align:center}
+#toast.show{opacity:1;transform:translateY(0)}
+button.busy{opacity:.55;pointer-events:none}
+button.busy::after{content:'';display:inline-block;width:14px;height:14px;margin-left:8px;vertical-align:-2px;
+ border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:699px){.clock{font-size:36px}.permrow button b{font-size:16px}.permrow button small{font-size:12px}
  nav button{padding:8px 18px}}
+/* 手機觸控修正：點了進不去 */
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.room>*{pointer-events:none}
+@media(hover:none){
+ button:hover:not(:disabled){transform:none;box-shadow:none}
+ .room:hover:not(:disabled){transform:none}
+ button.dish:hover:not(:disabled){transform:none}
+}
+@media(max-width:699px){
+ header{position:static}
+ .permrow button{min-height:56px}
+ .hintbar{font-size:14px}
+ .modal{padding:10px}.modal .box{padding:16px;max-height:96dvh}
+ .keypad{gap:8px}.keypad button{min-height:56px;font-size:24px}
+ .pinDots{min-height:40px;font-size:24px}
+}
 @media print{.receipt{width:80mm;margin:0;padding:4mm}}
 @media print{body>*{display:none!important}#printArea{display:block!important}
  .receipt{box-shadow:none;border:none}}
@@ -289,9 +309,26 @@ function api(body){
  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(function(r){return r.json()});
 }
 function toast(msg){var t=$('toast');t.textContent=msg;t.className='show';
- clearTimeout(window._toastT);window._toastT=setTimeout(function(){t.className=''},2200);}
-function save(col,item,log){return api({action:'save',collection:col,item:item,log:log}).then(function(r){
- if(!r.ok)alert(r.error);else toast('已儲存');return r})}
+ clearTimeout(window._toastT);window._toastT=setTimeout(function(){t.className=''},1200);}
+var _lastBtn=null;
+document.addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('button'):null;
+ if(b&&b.classList.contains('busy')){e.preventDefault();e.stopPropagation();return;}
+ _lastBtn=b;
+},true);
+function markBusy(btn){
+ if(!btn||btn.classList.contains('busy'))return function(){};
+ btn.classList.add('busy');btn.disabled=true;
+ var done=false;
+ return function(){if(done)return;done=true;btn.classList.remove('busy');btn.disabled=false;};
+}
+function save(col,item,log){
+ var restore=markBusy(_lastBtn);
+ return api({action:'save',collection:col,item:item,log:log}).then(function(r){
+  restore();
+  if(!r.ok)alert(r.error);else toast('已儲存');return r;
+ },function(e){restore();throw e;});
+}
 function load(){
  api({action:'getState'}).then(function(r){
   if(!r.ok){$('main').textContent='載入失敗：'+r.error;return;}
@@ -385,8 +422,10 @@ document.addEventListener('keydown',function(e){
 function closeModal(){modalKeyHandler=null;$('modal').innerHTML=''}
 function openRoom(id){currentRoom=id;renderRoom()}
 function closeRoom(){currentRoom=null;$('overlay').innerHTML='';render()}
-function renderRoom(){
+function renderRoom(keepScroll){
  var r=data.rooms.find(function(x){return x.id===currentRoom});if(!r)return;
+ var ov=document.querySelector('#overlay .overlay');
+ var prevScroll=(keepScroll===false)?0:(ov?ov.scrollTop:0);
  var o=activeOrder(r.id),now=Date.now(),html='<div class="overlay">';
  html+='<div class="row"><button onclick="closeRoom()">← 返回包廂牆</button><div class="big">'+r.num+' 包廂</div>'+
   '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div></div>';
@@ -401,7 +440,7 @@ function renderRoom(){
     data.managers.filter(function(m){return m.active}).map(function(m){
      return '<button class="primary" onclick="openOrder(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')+'</div>';
   }else html+='<p class="muted">幹部查看模式不能開單。</p>';
-  html+='</div></div>';$('overlay').innerHTML=html;return;
+  html+='</div></div>';$('overlay').innerHTML=html;restoreOverlayScroll(prevScroll);return;
  }
  var t=totals(o);
  html+='<div class="card"><h3>已點餐點</h3>'+(o.items.length?'<table>'+o.items.map(function(i){
@@ -418,15 +457,23 @@ function renderRoom(){
  if(canOperate()){
   html+='<div class="card"><h3>1 幹部</h3><div class="chips">'+data.managers.filter(function(m){return m.active}).map(function(m){
     return '<button class="'+(o.managerId===m.id?'on':'')+'" onclick="setManager(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')+'</div></div>';
-  html+='<div class="card"><h3>2 公關進包廂</h3>'+staffPickerHtml(r.id)+'</div>';
-  html+='<div class="card"><h3>3 菜品</h3>'+dishHtml(o)+'</div>';
+  html+='<div class="card" id="stepStaff"><h3>2 公關進包廂</h3>'+staffPickerHtml(r.id)+'</div>';
+  html+='<div class="card" id="stepDish"><h3>3 菜品</h3>'+dishHtml(o)+'</div>';
  }
  html+='<div class="card"><h3>4 結帳單</h3><div class="row">'+
   '<button class="primary" onclick="showBill(\'bill\')">結帳單預覽'+(canOperate()?'／點改':'')+'</button>'+
   '<button onclick="showBill(\'cadre\')">幹部單（只能看）</button>'+
   (canOperate()?'<button onclick="checkout()">結帳</button><button class="danger" onclick="cancelOrder()">取消單</button>':'')+
   '</div><p class="big">合計 '+money(t.cash)+'　現金 '+money(t.cash)+'　刷卡 '+money(t.card)+'</p></div>';
- html+='</div>';$('overlay').innerHTML=html;
+ html+='</div>';$('overlay').innerHTML=html;restoreOverlayScroll(prevScroll);
+}
+function restoreOverlayScroll(y){
+ var ov=document.querySelector('#overlay .overlay');
+ if(ov&&y)ov.scrollTop=y;
+}
+function scrollOverlayTo(id){
+ var el=$(id),ov=document.querySelector('#overlay .overlay');
+ if(el&&ov)ov.scrollTo({top:Math.max(0,el.offsetTop-12),behavior:'smooth'});
 }
 function staffPickerHtml(roomId){
  return data.staff.filter(function(s){return s.active}).map(function(s){
@@ -454,19 +501,27 @@ function dishHtml(o){
  return html;
 }
 function curOrder(){return activeOrder(currentRoom)}
-function saveOrder(o,log){return save('orders',o,log).then(function(){renderRoom()})}
+function saveOrder(o,log){return save('orders',o,log).then(function(){
+ if(view==='rooms')renderRooms();
+ if(currentRoom)renderRoom();
+})}
 function openOrder(mid){
  var r=data.rooms.find(function(x){return x.id===currentRoom});
  var m=data.managers.find(function(x){return x.id===mid});
  var o={id:uid('o'),roomId:r.id,roomNum:r.num,managerId:mid,managerName:m.name,bizDate:bizDate(Date.now()),
   openedAt:Date.now(),status:'open',items:[],segments:[],edits:[],discount:0,cadreBill:null,payment:null};
  data.orders.push(o);r.manual=false;r.status='使用中';
- save('rooms',r);saveOrder(o,r.num+'開包廂 幹部'+m.name);
+ if(view==='rooms')renderRooms();
+ save('rooms',r);
+ save('orders',o,r.num+'開包廂 幹部'+m.name).then(function(){
+   renderRoom(false);
+   setTimeout(function(){scrollOverlayTo('stepStaff')},60);
+ });
 }
 function setManager(mid){var o=curOrder(),m=data.managers.find(function(x){return x.id===mid});
  o.managerId=mid;o.managerName=m.name;saveOrder(o);}
 function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===currentRoom});
- r.status=s;r.manual=true;save('rooms',r).then(renderRoom);}
+ r.status=s;r.manual=true;if(view==='rooms')renderRooms();save('rooms',r).then(function(){renderRoom();});}
 function enterRoom(sid,roomId){
  var s=data.staff.find(function(x){return x.id===sid});
  if(s.currentRoomId&&s.currentRoomId!==roomId){alert('這位公關已在其他包廂');return;}
@@ -497,21 +552,56 @@ function qtyItem(id,d){var o=curOrder(),i=o.items.find(function(x){return x.id==
 function delItem(id){var o=curOrder();o.items=o.items.filter(function(x){return x.id!==id});saveOrder(o);}
 function clearItems(){var o=curOrder();o.items=[];saveOrder(o);}
 function toggleComp(id){var o=curOrder(),i=o.items.find(function(x){return x.id===id});i.comp=!i.comp;saveOrder(o);}
-function cancelOrder(){if(!confirm('取消這張單？'))return;var o=curOrder();o.status='cancelled';
+function askModal(title,body,buttons){
+ $('modal').innerHTML='<div class="modal"><div class="box"><h2>'+esc(title)+'</h2><p class="big">'+body+'</p>'+
+ '<div class="row" style="margin-top:16px">'+buttons.map(function(b,i){
+   return '<button class="'+(b.cls||'')+' grow" style="min-height:60px;font-size:19px" data-ask="'+i+'">'+esc(b.label)+'</button>';
+ }).join('')+'</div></div></div>';
+ document.querySelectorAll('[data-ask]').forEach(function(el){
+  el.onclick=function(){var fn=buttons[Number(el.dataset.ask)].fn;closeModal();if(fn)fn();};
+ });
+ setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
+}
+function cancelOrder(){
+ var o=curOrder();
+ askModal('取消單','確定取消 '+o.roomNum+' 這張單？',[
+  {label:'返回',fn:null},
+  {label:'確定取消單',cls:'danger',fn:function(){doCancelOrder();}}
+ ]);
+}
+function doCancelOrder(){var o=curOrder();o.status='cancelled';
  o.segments.forEach(function(s){if(!s.end){s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*350;
   var st=data.staff.find(function(x){return x.id===s.staffId});if(st){st.status='上班';st.currentRoomId='';save('staff',st);}}});
- save('orders',o,'取消單 '+o.roomNum).then(closeRoom);}
+ save('orders',o,'取消單 '+o.roomNum).then(function(){if(view==='rooms')renderRooms();closeRoom();});}
 function checkout(){
  var o=curOrder();
  var open=o.segments.filter(function(s){return !s.end});
- if(open.length&&!confirm('還有公關沒出包廂，結帳時一起結算？'))return;
- open.forEach(function(s){s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*350;
-  var st=data.staff.find(function(x){return x.id===s.staffId});if(st){st.status='上班';st.currentRoomId='';save('staff',st);}});
+ var proj={items:o.items,discount:o.discount||0,segments:o.segments.map(function(sg){
+   if(sg.end)return sg;
+   var c=segCalc(sg.type,sg.start,Date.now());
+   return{seg:c.seg,amount:c.seg*350};
+ })};
+ var t=totals(proj);
+ askModal('結帳 '+o.roomNum,
+  (open.length?'還有 '+open.length+' 位公關沒出包廂，結帳時一起結算。<br>':'')+
+  '合計 '+money(t.cash)+'，選付款方式：',[
+  {label:'現金 '+money(t.cash),cls:'primary',fn:function(){doCheckout('現金');}},
+  {label:'刷卡 '+money(t.card),fn:function(){doCheckout('刷卡');}},
+  {label:'返回',fn:null}
+ ]);
+}
+function doCheckout(method){
+ var o=curOrder();
+ o.segments.filter(function(s){return !s.end}).forEach(function(s){
+  s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*350;
+  var st=data.staff.find(function(x){return x.id===s.staffId});
+  if(st){st.status='上班';st.currentRoomId='';save('staff',st);}});
  var t=totals(o);
- var method=confirm('現金 '+money(t.cash)+' 按確定；刷卡 '+money(t.card)+' 按取消')?'現金':'刷卡';
  o.payment={method:method,received:method==='現金'?t.cash:t.card,at:Date.now()};
  o.status='checked';
- save('orders',o,'結帳 '+o.roomNum+' '+method+' '+o.payment.received).then(function(){showBill('bill');});
+ if(view==='rooms')renderRooms();
+ save('orders',o,'結帳 '+o.roomNum+' '+method+' '+o.payment.received).then(function(){
+  if(view==='rooms')renderRooms();showBill('bill');});
 }
 function billData(o,kind){
  if(kind==='cadre'&&o.cadreBill)return o.cadreBill;
