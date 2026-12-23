@@ -522,7 +522,6 @@ function segText(s,now){
  return notation(s.start)+' ~~ '+(s.end?notation(c.endDisp):'現在'+notation(now))+' '+c.seg+'節';
 }
 /* 幹部報單：一小時報價/6=一節(10分鐘)；1800→300 */
-var QUICK_HOURLY=[1500,1800,2100,2400,3000];
 function segFromHourly(h){return Math.round(Number(h)/6)}
 function hourlyFromSeg(r){return Math.round(Number(r)*6)}
 function segRate(s){var r=s&&(s.segRate!=null?s.segRate:(s.hourlyRate!=null?segFromHourly(s.hourlyRate):null));return (r!=null&&isFinite(r)&&r>=0)?Number(r):350}
@@ -1242,13 +1241,11 @@ function editSegHourly(segId,kind){
   var cur=segHourly(s);
   $('modal').innerHTML='<div class="modal"><div class="box"><h3>'+esc(s.name)+' 幹部報單：一小時多少？</h3>'+
   '<p class="muted">一節10分鐘＝一小時÷6。例：1800/小時 → 一節300。代支＝節數×一節，自動重算應收／實收。</p>'+
-  '<div class="chips">'+QUICK_HOURLY.map(function(h){return '<button data-qh="'+h+'">'+h+'（一節'+segFromHourly(h)+'）</button>'}).join('')+'</div>'+
   '<label>一小時報價<input id="hourlyVal" type="number" inputmode="numeric" min="0" value="'+cur+'"></label>'+
   '<p class="big" id="hourlyHint"></p><p class="formerr" id="hourlyErr"></p>'+
   '<div class="row"><button class="primary grow" id="hourlyGo">確定</button><button id="hourlyCancel">取消</button></div></div></div>';
   function hint(){var h=Number($('hourlyVal').value);$('hourlyHint').textContent=isFinite(h)&&h>=0?('一節 '+money2(segFromHourly(h))):'';}
   hint();$('hourlyVal').addEventListener('input',hint);
-  document.querySelectorAll('[data-qh]').forEach(function(btn){btn.onclick=function(){$('hourlyVal').value=btn.dataset.qh;hint();$('hourlyGo').click();};});
   $('hourlyCancel').onclick=function(){window._billOrderId=o.id;showBill(kind);};
   setModalKeys(function(e){if(e.key==='Enter'){$('hourlyGo').click();return true;}if(e.key==='Escape'){$('hourlyCancel').click();return true;}return false;});
   $('hourlyVal').focus();$('hourlyVal').select();
@@ -1559,7 +1556,6 @@ function editRecord(col,id){
   else{html+='<label>'+f[1]+req+'<input id="f-'+f[0]+'" type="'+(f[2]||'text')+'" '+(f[2]==='number'?'inputmode="numeric" min="0"':'')+' value="'+esc(x[f[0]]||'')+'"></label>';}
  });
  html+='</div>';
- if(col==='staff'){html+='<div class="consentbox"><h4>幹部報單快速改</h4><p class="muted">幹部報一小時多少就填多少，一節自動算：一小時÷6。例1800→一節300。</p><div class="chips">'+QUICK_HOURLY.map(function(h){return '<button type="button" data-staffqh="'+h+'">'+h+'（一節'+segFromHourly(h)+'）</button>'}).join('')+'</div></div>';}
  if(col==='staff'&&id&&orig&&orig.agencyId){
   var lw=staffLastWorkDate(x);
   html+='<div class="consentbox"><h4>換經紀公司檢查</h4>'+
@@ -1583,7 +1579,7 @@ function editRecord(col,id){
   if(hEl&&rEl){if(hEl.value===''&&rEl.value!=='')hEl.value=hourlyFromSeg(Number(rEl.value));if(rEl.value===''&&hEl.value!=='')rEl.value=segFromHourly(Number(hEl.value));if(hEl.value===''&&rEl.value===''){hEl.value=2100;rEl.value=350;}
    hEl.addEventListener('input',function(){var h=Number(hEl.value);if(isFinite(h)&&h>=0)rEl.value=segFromHourly(h);});
    rEl.addEventListener('input',function(){var r=Number(rEl.value);if(isFinite(r)&&r>=0)hEl.value=hourlyFromSeg(r);});
-   document.querySelectorAll('[data-staffqh]').forEach(function(btn){btn.onclick=function(){hEl.value=btn.dataset.staffqh;rEl.value=segFromHourly(Number(btn.dataset.staffqh));hEl.focus();};});}
+  }
  }
  $('recSave').onclick=function(){
   FIELDS[col].forEach(function(f){x[f[0]]=String($('f-'+f[0]).value).trim();});
