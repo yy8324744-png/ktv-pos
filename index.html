@@ -508,7 +508,7 @@ button.settlebtn{background:#174ea8;border-color:#174ea8;color:#fff;font-weight:
 @media print{@page{size:80mm auto;margin:0}.daystrip{width:80mm;margin:0;padding:4mm;border:none;box-shadow:none}}
 </style></head><body class="locked">
 <header>
- <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill">會計已登入</span><span class="pill" id="lastUpd"></span><button id="refreshBtn" onclick="manualRefresh()">重新整理</button><button id="logoutBtn" onclick="lock()">登出</button></div>
+ <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill">會計已登入</span><span class="pill" id="syncPill" onclick="flushSync(true)" title="點一下立即同步" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="refreshBtn" onclick="manualRefresh()">重新整理</button><button id="logoutBtn" onclick="lock()">登出</button></div>
 </header>
 <div class="modewrap"><div class="mainnav" id="mainnav"></div><div class="subnav" id="subnav"></div></div>
 <div class="hintbar" id="hintbar"></div>
@@ -587,14 +587,51 @@ function mockApi(body){
  if(body.action==='remove'){db[body.collection]=db[body.collection].filter(function(x){return x.id!==body.id});saveDb();return Promise.resolve({ok:true});}
  return Promise.resolve({ok:true});
 }
+function rawApi(body){
+ if(body.token===undefined)body.token=token;
+ if(MOCK)return mockApi(body);
+ return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(function(r){return r.json()});
+}
+/* 緩存加速：預載全部資料、每筆先存 localStorage 立刻顯示，背景同步 Apps Script。密碼不存緩存 */
+var CACHE_KEY='ktvCacheDataV1',PENDING_KEY='ktvPendingSyncV1',_syncing=false,_syncTimer=null;
+function cacheSaveData(){try{if(data)localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),data:data}))}catch(e){}}
+function cacheLoadData(){try{var r=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return r&&r.data?r.data:null}catch(e){return null}}
+function pendingOps(){try{return JSON.parse(localStorage.getItem(PENDING_KEY)||'[]')}catch(e){return[]}}
+function setPendingOps(ops){try{localStorage.setItem(PENDING_KEY,JSON.stringify(ops))}catch(e){}updateSyncPill()}
+function updateSyncPill(){var el=$('syncPill');if(!el)return;var n=pendingOps().length;
+ el.textContent=_syncing?('同步中…'+(n?'剩'+n+'筆':'')):n?((navigator.onLine===false?'離線待同步 ':'待同步 ')+n+'筆，點重試'):'已同步 ✓';
+ el.style.background=n?'#fff3cd':'';el.style.color=n?'#7a5b00':'';}
+function applyOpToData(d,op){if(!d||!d[op.collection])return;
+ if(op.action==='remove'){d[op.collection]=d[op.collection].filter(function(x){return x.id!==op.id});}
+ else{var i=d[op.collection].findIndex(function(x){return x.id===op.item.id});var copy=JSON.parse(JSON.stringify(op.item));if(i>=0)d[op.collection][i]=copy;else d[op.collection].push(copy);}}
+function queueSync(op){
+ /* 同一筆只留最新，避免連按塞爆佇列 */
+ var ops=pendingOps().filter(function(x){return !(x.collection===op.collection&&((x.item&&op.item&&x.item.id===op.item.id)||(x.id&&x.id===(op.id||(op.item&&op.item.id)))))}); 
+ ops.push(op);setPendingOps(ops);cacheSaveData();flushSync();}
+function flushSync(manual){
+ if(_syncing||!token)return Promise.resolve();
+ var ops=pendingOps();if(!ops.length){updateSyncPill();return Promise.resolve();}
+ _syncing=true;updateSyncPill();
+ var op=ops[0];
+ return rawApi(op).then(function(r){
+  _syncing=false;
+  if(r&&r.ok){var rest=pendingOps().filter(function(x){return x._qid!==op._qid});setPendingOps(rest);cacheSaveData();return flushSync();}
+  updateSyncPill();if(manual)toast('同步失敗，資料已存緩存，稍後自動重試');scheduleSyncRetry();return r;
+ }).catch(function(){_syncing=false;updateSyncPill();if(manual)toast('離線中，資料已存緩存，上線自動同步');scheduleSyncRetry();});
+}
+function scheduleSyncRetry(){clearTimeout(_syncTimer);_syncTimer=setTimeout(function(){flushSync()},15000);}
+window.addEventListener('online',function(){flushSync();load();});
 function api(body){
  if((body.action==='save'||body.action==='remove'||body.action==='changePin')&&!canOperate()){
   toast('只有會計能修改');
   return Promise.resolve({ok:false,error:'沒有修改權限'});
  }
- if(body.token===undefined)body.token=token;
- if(MOCK)return mockApi(body);
- return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(function(r){return r.json()});
+ if(body.action==='save'||body.action==='remove'){
+  /* 先存緩存立刻成功顯示，不等伺服器、不鎖按鈕 */
+  var op=JSON.parse(JSON.stringify(body));delete op.token;delete op.pin;op._qid=Date.now()+'-'+Math.random();applyOpToData(data,op);queueSync(op);
+  return Promise.resolve({ok:true,queued:true});
+ }
+ return rawApi(body);
 }
 var _statusBusy=false;
 function toast(msg){var t=$('toast');_statusBusy=false;t.textContent=msg;t.className='show';
@@ -627,21 +664,21 @@ function markBusy(btn){
 }
 var _saveBusy=0;
 function save(col,item,log){
- var restore=markBusy(_lastBtn);
- _saveBusy++;showBusy('儲存中…');
- function done(){restore();_saveBusy--;if(_saveBusy<=0){_saveBusy=0;hideBusy();}}
- return api({action:'save',collection:col,item:item,log:log}).then(function(r){
-  done();
-  if(!r.ok){toast('未儲存：'+r.error+'，已重新載入');load();}else if(_saveBusy<=0)toast('已儲存');return r;
- },function(e){done();toast('未儲存：連線失敗，已重新載入確認');load();return{ok:false,error:'連線失敗'};});
+ /* 每按一筆先存緩存、背景同步，不鎖按鈕不等伺服器 */
+ return api({action:'save',collection:col,item:item,log:log});
 }
 var lastLoadAt=null;function manualRefresh(){toast('更新中…');load();}function load(){
- api({action:'getState'}).then(function(r){
-  if(!r.ok){if(data)toast('更新失敗：'+r.error+'，先看舊資料');else $('main').textContent='載入失敗：'+r.error;return;}
-  data=r.data;lastLoadAt=Date.now();var lu=$('lastUpd');if(lu)lu.textContent='最後更新 '+new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false});
-  if(token&&role==='admin'){mode='admin';view='admin';}else{mode='locked';view='admin';}
-  render();if(mode==='admin'&&currentRoom)renderRoom();
- }).catch(function(e){if(data){toast('更新失敗，先看舊資料，檢查網路後再重新整理');}else{$('main').textContent='連線失敗，請檢查網路後重新整理';}});
+ /* 秒開：先讀緩存顯示，再背景抓最新；待同步的筆套回最新資料不被蓋掉 */
+ if(!data&&token&&role==='admin'){var cached=cacheLoadData();if(cached){data=cached;mode='admin';render();if(currentRoom)renderRoom();updateSyncPill();}}
+ return rawApi({action:'getState'}).then(function(r){
+  if(!r.ok){if(data)toast('更新失敗，先看緩存資料');else $('main').textContent='載入失敗：'+r.error;return;}
+  data=r.data;pendingOps().forEach(function(op){applyOpToData(data,op)});cacheSaveData();
+  lastLoadAt=Date.now();var lu=$('lastUpd');if(lu)lu.textContent='最後更新 '+new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false});
+  if(token&&role==='admin'){mode='admin';}else{mode='locked';}
+  var ae=document.activeElement,busyInput=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT');
+  if(!$('modal').innerHTML&&!busyInput){render();if(mode==='admin'&&currentRoom)renderRoom();}
+  flushSync();
+ }).catch(function(){if(data){toast('離線中，先用緩存資料，操作會待同步');updateSyncPill();}else{$('main').textContent='連線失敗，請檢查網路後重新整理';}});
 }
 function canOperate(){return mode==='admin'}
 function activeOrder(roomId){return data.orders.find(function(o){return o.roomId===roomId&&o.status==='open'})}
@@ -775,7 +812,7 @@ function pinPad(which){
      }
      token=r.token;role=r.role;mode=which;data=r.data;lastLoadAt=Date.now();var lu=$('lastUpd');if(lu)lu.textContent='最後更新 '+new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false});
      sessionStorage.setItem('ktvToken',token);sessionStorage.setItem('ktvRole',role);
-     closeModal();mode='admin';view='admin';adminTab='rooms';orderSearch='';orderStatus='全部';render();
+     pendingOps().forEach(function(op){applyOpToData(data,op)});cacheSaveData();closeModal();mode='admin';view='admin';adminTab='rooms';orderSearch='';orderStatus='全部';render();flushSync();
    }).catch(function(){
      busy=false;pin='';draw();
      $('pinErr').textContent='連線失敗，請檢查網路後再試';
@@ -1947,6 +1984,6 @@ document.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===22
  if(e.key==='/'&&!typing&&!modalKeyHandler&&mode==='admin'){e.preventDefault();adminTab='orders';render();var el=$('orderSearch');if(el)el.focus();}
 });
 load();
-setInterval(function(){if(document.hidden||$('modal').innerHTML||_saveBusy>0)return;var ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;load();},60000);
+setInterval(function(){if(document.hidden||$('modal').innerHTML||_saveBusy>0)return;var ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;load();},30000);
 </script>
 </body></html>
