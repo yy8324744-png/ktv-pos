@@ -1437,14 +1437,14 @@ var FIELDS={
 };
 function crudHtml(col){
  var html='<div class="card"><div class="row"><h3 class="grow">'+({staff:'公關人事',managers:'幹部人事',agencies:'經紀公司',products:'菜品'})[col]+'</h3>'+
-  '<button class="primary" onclick="editRecord(\''+col+'\',\'\')">新增</button></div>';
- if(col==='staff'){
+  '<button class="primary" onclick="editRecord(\''+col+'\',\'\')">'+({staff:'新增公關',managers:'新增幹部',agencies:'＋ 新增經紀公司',products:'新增菜品'})[col]+'</button></div>'+(col==='agencies'?'<p class="muted">新增後，公關與幹部表單的經紀公司下拉就能選這間。</p>':'');
+ if(col==='staff'||col==='managers'){
   html+='<div class="chips"><button class="'+(!agencyFilter?'on':'')+'" onclick="agencyFilter=\'\';render()">全部經紀公司</button>'+
-   data.agencies.map(function(a){return '<button class="'+(agencyFilter===a.id?'on':'')+'" onclick="agencyFilter=\''+a.id+'\';render()">'+esc(a.name)+'</button>'}).join('')+'</div>';
+   data.agencies.filter(function(a){return a.active!==false}).map(function(a){return '<button class="'+(agencyFilter===a.id?'on':'')+'" onclick="agencyFilter=\''+a.id+'\';render()">'+esc(a.name)+'</button>'}).join('')+'</div>';
  }
  html+='<label>搜尋名稱／電話<input data-psearch value="'+esc(peopleSearch)+'" placeholder="打字即時篩選" oninput=\"peopleSearch=this.value;clearTimeout(window._psT);window._psT=setTimeout(function(){render();var el=document.querySelector(\'[data-psearch]\');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},250)\"></label>';
- var pq=peopleSearch.toLowerCase();var list=data[col].filter(function(x){return (col!=='staff'||!agencyFilter||x.agencyId===agencyFilter)&&(!pq||(x.name||'').toLowerCase().indexOf(pq)>=0||(x.phone||'').indexOf(pq)>=0)});
- if(!list.length)return html+'<div class="emptybox">'+((peopleSearch||agencyFilter)?'搜尋無結果，請換關鍵字或清除篩選':'尚無資料')+'</div></div>';
+ var pq=peopleSearch.toLowerCase();var list=data[col].filter(function(x){return (!((col==='staff'||col==='managers')&&agencyFilter)||x.agencyId===agencyFilter)&&(!pq||(x.name||'').toLowerCase().indexOf(pq)>=0||(x.phone||'').indexOf(pq)>=0||(x.contact||'').toLowerCase().indexOf(pq)>=0)});
+ if(!list.length)return html+'<div class="emptybox">'+((peopleSearch||agencyFilter)?'搜尋無結果，請換關鍵字或清除篩選':(col==='agencies'?'尚無經紀公司，點上方「＋ 新增經紀公司」新增':'尚無資料'))+'</div></div>';
  if(col==='products'){
   html+='<div class="dishgrid">'+list.map(function(x){
    return '<div class="dishcard"><div class="dcat">'+esc(x.cat||'')+(x.active===false?' · 已停用':'')+'</div>'+
@@ -1456,7 +1456,9 @@ function crudHtml(col){
  }
  html+=list.map(function(x){
   var ag=x.agencyId?data.agencies.find(function(a){return a.id===x.agencyId}):null;
+  var bound=col==='agencies'?data.staff.concat(data.managers).filter(function(y){return y.agencyId===x.id}).length:0;
   return '<div class="staffrow"><b>'+esc(x.name)+'</b><span>'+esc(x.phone||'')+'</span>'+
+   (col==='agencies'?'<span>'+esc(x.contact?('聯絡人 '+x.contact):'')+'</span><span>綁定 '+bound+' 人</span>'+(x.note?'<span>'+esc(x.note)+'</span>':''):'')+
    (ag?'<span>'+esc(ag.name)+'</span>':'')+(col==='products'?'<span>'+money(x.price)+'／'+esc(x.cat)+'</span>':'')+
    '<span>'+(x.active===false?'已停用':'啟用')+'</span>'+
    '<button onclick="editRecord(\''+col+'\',\''+x.id+'\')">編輯</button>'+
@@ -1467,9 +1469,9 @@ function crudHtml(col){
 function editRecord(col,id){
  var x=id?JSON.parse(JSON.stringify(data[col].find(function(i){return i.id===id}))):{id:uid(col[0]),active:true};
  if(col==='staff'&&!x.status)x.status='下班';
- var html='<div class="modal"><div class="box editbox"><h3>'+(id?'編輯':'新增')+'</h3><div class="editgrid">';
+ var html='<div class="modal"><div class="box editbox"><h3>'+(id?'編輯':'新增')+({staff:'公關',managers:'幹部',agencies:'經紀公司',products:'菜品'})[col]+'</h3><div class="editgrid">';
  FIELDS[col].forEach(function(f){var req=f[3]?' <span class="req">*</span>':'';
-  if(f[2]==='agency'){html+='<label>'+f[1]+req+'<select id="f-'+f[0]+'"><option value="">（無）</option>'+data.agencies.map(function(a){return '<option value="'+a.id+'"'+(x.agencyId===a.id?' selected':'')+'>'+esc(a.name)+'</option>'}).join('')+'</select></label>';}
+  if(f[2]==='agency'){html+='<label>'+f[1]+req+'<select id="f-'+f[0]+'"><option value="">（無）</option>'+data.agencies.filter(function(a){return a.active!==false||x.agencyId===a.id}).map(function(a){return '<option value="'+a.id+'"'+(x.agencyId===a.id?' selected':'')+'>'+esc(a.name)+(a.active===false?'（已停用）':'')+'</option>'}).join('')+'</select></label>';}
   else if(f[2]==='staffstatus'){html+='<label>'+f[1]+req+'<select id="f-'+f[0]+'">'+['下班','上班','進包廂','外出'].map(function(v){return '<option'+(x[f[0]]===v?' selected':'')+'>'+v+'</option>'}).join('')+'</select></label>';}
   else if(f[2]==='cat'){html+='<label>'+f[1]+req+'<select id="f-'+f[0]+'">'+['包廂／費用','酒水飲料','小吃餐點','其他'].map(function(v){return '<option'+(x[f[0]]===v?' selected':'')+'>'+v+'</option>'}).join('')+'</select></label>';}
   else{html+='<label>'+f[1]+req+'<input id="f-'+f[0]+'" type="'+(f[2]||'text')+'" '+(f[2]==='number'?'inputmode="numeric" min="0"':'')+' value="'+esc(x[f[0]]||'')+'"></label>';}
@@ -1486,12 +1488,13 @@ function editRecord(col,id){
   FIELDS[col].forEach(function(f){x[f[0]]=String($('f-'+f[0]).value).trim();});
   if(col==='products'){if(x.price===''){$('recErr').textContent='售價必填';return;}x.price=Number(x.price);x.cost=x.cost===''?0:Number(x.cost);if(!isFinite(x.price)||!isFinite(x.cost)){$('recErr').textContent='售價／成本要填數字';return;}if(x.price<0||Number(x.cost)<0){$('recErr').textContent='售價／成本不能是負數';return;}x.custom=x.name==='外買';}
   if(!x.name){$('recErr').textContent=({staff:'姓名必填',managers:'姓名必填',agencies:'公司名稱必填',products:'品名必填'})[col]||'名稱必填';$('f-name').focus();return;}
+  if(col==='agencies'&&data.agencies.some(function(a){return a.id!==x.id&&(a.name||'').trim()===x.name})){$('recErr').textContent='已有同名經紀公司，請換名稱或編輯原本那間';$('f-name').focus();return;}
   var arr=data[col],i=arr.findIndex(function(i){return i.id===x.id});
   if(i>=0)arr[i]=x;else arr.push(x);
-  save(col,x).then(function(){closeModal();render();});
+  var sv=$('recSave');sv.disabled=true;sv.textContent='儲存中…';save(col,x).then(function(){closeModal();render();toast(col==='agencies'?(id?'經紀公司已儲存':'經紀公司已新增，公關／幹部表單可選了'):'已儲存');}).catch(function(){sv.disabled=false;sv.textContent='儲存';$('recErr').textContent='儲存失敗，請再試';});
  };
 }
-function toggleActive(col,id){var x=data[col].find(function(i){return i.id===id});var to=x.active===false?'啟用':'停用';confirmModal(to+'確認','確定'+to+'「'+esc(x.name)+'」？', '確定'+to,function(){x.active=x.active===false?true:false;save(col,x).then(render);});}
+function toggleActive(col,id){var x=data[col].find(function(i){return i.id===id});var to=x.active===false?'啟用':'停用';var bound=col==='agencies'?data.staff.concat(data.managers).filter(function(y){return y.agencyId===id}).length:0;confirmModal(to+'確認','確定'+to+'「'+esc(x.name)+'」？'+(bound&&to==='停用'?'目前綁定 '+bound+' 人，停用後新表單下拉不再顯示，已綁定的人保留。':''), '確定'+to,function(){x.active=x.active===false?true:false;save(col,x).then(render);});}
 function delRecord(col,id){var x=data[col].find(function(i){return i.id===id});
  if(col==='agencies'&&data.staff.concat(data.managers).some(function(y){return y.agencyId===id})){toast('還有公關／幹部綁這間經紀公司，先改綁再刪');return;}
  confirmModal('刪除確認','確定刪除「'+esc(x?x.name:id)+'」？刪了不能復原。','確定刪除',function(){toast('刪除中…');data[col]=data[col].filter(function(i){return i.id!==id});api({action:'remove',collection:col,id:id}).then(function(){render();toast('已刪除');}).catch(function(){toast('刪除失敗，請重新整理');});});}
