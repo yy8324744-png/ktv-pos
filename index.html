@@ -521,10 +521,16 @@ function segText(s,now){
  var end=s.end||now,c=segCalc(s.type,s.start,end);
  return notation(s.start)+' ~~ '+(s.end?notation(c.endDisp):'現在'+notation(now))+' '+c.seg+'節';
 }
+/* 幹部報單：一小時報價/6=一節(10分鐘)；1800→300 */
+var QUICK_HOURLY=[1500,1800,2100,2400,3000];
+function segFromHourly(h){return Math.round(Number(h)/6)}
+function hourlyFromSeg(r){return Math.round(Number(r)*6)}
+function segRate(s){var r=s&&(s.segRate!=null?s.segRate:(s.hourlyRate!=null?segFromHourly(s.hourlyRate):null));return (r!=null&&isFinite(r)&&r>=0)?Number(r):350}
+function segHourly(s){return s&&s.hourlyRate!=null&&isFinite(s.hourlyRate)?Number(s.hourlyRate):hourlyFromSeg(segRate(s))}
 function totals(o){
  var itemSum=o.items.reduce(function(a,i){return a+(i.comp?0:i.price*i.qty)},0);
  var segCount=o.segments.reduce(function(a,s){return a+(s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg)},0);
- var segSum=o.segments.reduce(function(a,s){return a+(s.end?s.amount:segCalc(s.type,s.start,Date.now()).seg*350)},0)-(o.discount||0);
+ var segSum=o.segments.reduce(function(a,s){return a+(s.end?s.amount:segCalc(s.type,s.start,Date.now()).seg*segRate(s))},0)-(o.discount||0);
  var cash=itemSum+segSum;
  return{itemSum:itemSum,segCount:segCount,segSum:segSum,cash:cash,card:cash>0?Math.ceil(cash/0.9/100)*100:0};
 }
@@ -893,7 +899,7 @@ function renderRoom(keepScroll){
     '<span class="segtime">'+segText(s,now)+'</span>'+
     (op&&!s.end?'<button onclick="endSegment(\''+s.id+'\')">出包廂</button>':'')+
     '<span class="segmeta">約 '+notation(s.start)+' 進'+(s.end?' · 約 '+notation(segCalc(s.type,s.start,s.end).endDisp)+' 出':'')+
-    ' · 代支 '+money(s.end?s.amount:segN*350)+'</span></div>'}).join(''):'<p class="muted">還沒有公關</p>')+'</div>';
+    ' · 代支 '+money(s.end?s.amount:segN*segRate(s))+'</span></div>'}).join(''):'<p class="muted">還沒有公關</p>')+'</div>';
   html+=op?nextBtn('staff','公關進包廂'):nextBtn('bill','看結帳單');
  }else if(roomTab==='manager'){
   html+='<div class="card"><h3>幹部</h3><div class="chips">'+data.managers.filter(function(m){return m.active}).map(function(m){
@@ -1014,14 +1020,14 @@ function enterRoom(sid,roomId){
  var o=activeOrder(roomId);
  if(!o){toast('這間還沒開包廂');return;}
  var type=($('type-'+sid)||{}).value||'坐檯';
- o.segments.push({id:uid('g'),staffId:sid,name:s.name,type:type,start:Date.now(),end:null,seg:0,amount:0});
+ o.segments.push({id:uid('g'),staffId:sid,name:s.name,type:type,start:Date.now(),end:null,seg:0,amount:0,segRate:segRate(s),hourlyRate:segHourly(s)});
  s.status='進包廂';s.currentRoomId=roomId;
  if(currentRoom)renderRoom();else render();
  save('staff',s);save('orders',o).then(function(){if(currentRoom)renderRoom();else render();});
 }
 function endSegment(gid){
  var o=curOrder(),s=o.segments.find(function(x){return x.id===gid});
- s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*350;
+ s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*segRate(s);
  var st=data.staff.find(function(x){return x.id===s.staffId});
  if(st){st.status='上班';st.currentRoomId='';save('staff',st);}
  saveOrder(o);
@@ -1087,7 +1093,7 @@ function cancelOrder(){
 }
 function doCancelOrder(){var o=curOrder();if(!o)return;o.status='cancelled';
  var staffToSave=[];
- o.segments.forEach(function(s){if(!s.end){s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*350;
+ o.segments.forEach(function(s){if(!s.end){s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*segRate(s);
   var st=data.staff.find(function(x){return x.id===s.staffId});if(st){st.status='上班';st.currentRoomId='';staffToSave.push(st);}}});
  view='rooms';closeRoom();toast('單據已取消');
  staffToSave.forEach(function(st){api({action:'save',collection:'staff',item:st});});
@@ -1100,7 +1106,7 @@ function checkout(){
  var proj={items:o.items,discount:o.discount||0,segments:o.segments.map(function(sg){
    if(sg.end)return sg;
    var c=segCalc(sg.type,sg.start,Date.now());
-   return{seg:c.seg,amount:c.seg*350};
+   return{seg:c.seg,amount:c.seg*segRate(sg)};
  })};
  var t=totals(proj);
  askModal('結帳 '+o.roomNum,
@@ -1114,7 +1120,7 @@ function checkout(){
 function doCheckout(method){
  var o=curOrder();
  o.segments.filter(function(s){return !s.end}).forEach(function(s){
-  s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*350;
+  s.end=Date.now();var c=segCalc(s.type,s.start,s.end);s.seg=c.seg;s.amount=c.seg*segRate(s);
   var st=data.staff.find(function(x){return x.id===s.staffId});
   if(st){st.status='上班';st.currentRoomId='';save('staff',st);}});
  var t=totals(o);
@@ -1143,9 +1149,11 @@ function receiptHtml(o,kind){
   '</table><p style="text-align:right">商品小計 '+money(t.itemSum)+'</p><hr><table>'+
   b.segments.map(function(s){
    var seg=s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg;
-   var amt=s.end?s.amount:seg*350;
+   var amt=s.end?s.amount:seg*segRate(s);
    var ed=editable?' class="editable" tabindex="0" role="button" aria-label="點按修改節數" onclick="editSeg(\''+s.id+'\')"':'';
+   var hed=(editable||(kind==='cadre'&&mode==='admin'))?' class="editable" tabindex="0" role="button" aria-label="點按快速改一小時報價" onclick="editSegHourly(\''+s.id+'\',\''+kind+'\')"':'';
    return '<tr><td>'+esc(s.name)+'</td><td>'+s.type+'</td><td>'+segText(s,Date.now())+'</td>'+
+   '<td class="r"'+hed+'>'+money(segHourly(s))+'/小時<br><span class="muted">一節 '+money(segRate(s))+'</span></td>'+
    '<td class="r"'+ed+'>'+seg+'節</td><td class="r">'+money(amt)+'</td></tr>'}).join('')+
   '</table><p style="text-align:right">（'+t.segCount+' 節）代支小計 '+money2(t.segSum)+
   (b.discount?'（折讓 '+money(b.discount)+'）':'')+'</p><hr>'+
@@ -1167,7 +1175,7 @@ function showBill(kind){
  $('modal').innerHTML='<div class="modal"><div class="box" style="width:min(560px,100%)">'+receiptHtml(o,kind)+
   '<div class="row" style="margin-top:12px"><button class="primary grow" onclick="printBill(\''+kind+'\')">列印預覽／列印</button>'+
   '<button onclick="closeModal()">關閉</button></div>'+
-  (kind==='bill'&&mode==='admin'?'<div class="editnote">'+(o.status==='open'?'點品名或數字可修改，會留紀錄':'時間晚了也可回改：點品名或數字，確認後修改並留原值／新值紀錄')+'</div>':'<div class="readonlynote">'+(kind==='cadre'?'幹部單':'後台單')+'唯讀顯示，修改請用結帳單／改幹部單</div>')+'</div></div>';
+  (kind==='bill'&&mode==='admin'?'<div class="editnote">'+(o.status==='open'?'點品名或數字可修改，會留紀錄':'時間晚了也可回改：點品名或數字，確認後修改並留原值／新值紀錄')+'</div>':kind==='cadre'&&mode==='admin'?'<div class="editnote">幹部報單快速改：點一小時報價輸入（如1800→一節300），代支自動重算並留紀錄</div>':'<div class="readonlynote">後台單唯讀顯示，修改請用結帳單／幹部單</div>')+'</div></div>';
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
 }
 function printBill(kind){
@@ -1214,7 +1222,39 @@ function editSeg(segId){
  var o=data.orders.find(function(x){return x.id===window._billOrderId});
  if(!o||mode!=='admin'){toast('只有會計能修改');return;}
  var s=o.segments.find(function(x){return x.id===segId});
- guardEdit(o,'公關節數',function(){var old=s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg;numPad('節數',old,function(v){if(v<0){toast('節數不能是負數');return;}o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' '+s.name+' 節數 '+old+' → '+v);if(v>200){toast('節數太大，請確認');return;}if(!s.end){s.end=Date.now();var st=data.staff.find(function(x){return x.id===s.staffId});if(st){st.status='上班';st.currentRoomId='';save('staff',st);}}s.seg=v;s.amount=v*350;afterBillEdit(o,'bill');});},'bill');
+ guardEdit(o,'公關節數',function(){var old=s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg;numPad('節數',old,function(v){if(v<0){toast('節數不能是負數');return;}o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' '+s.name+' 節數 '+old+' → '+v);if(v>200){toast('節數太大，請確認');return;}if(!s.end){s.end=Date.now();var st=data.staff.find(function(x){return x.id===s.staffId});if(st){st.status='上班';st.currentRoomId='';save('staff',st);}}s.seg=v;s.amount=v*segRate(s);afterBillEdit(o,'bill');});},'bill');
+}
+function applySegHourly(o,s,h,kind){
+ if(!isFinite(h)||h<0){toast('一小時報價不能是負數');return false;}
+ var oldH=segHourly(s),oldR=segRate(s),newR=segFromHourly(h);
+ var seg=s.end?s.seg:segCalc(s.type,s.start,Date.now()).seg;
+ o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' '+s.name+' 一小時報價 '+money2(oldH)+'（一節 '+money2(oldR)+'） → '+money2(h)+'（一節 '+money2(newR)+'），代支 '+seg+'節×'+money2(newR)+'='+money2(seg*newR));
+ s.hourlyRate=h;s.segRate=newR;if(s.end)s.amount=seg*newR;
+ afterBillEdit(o,kind||'bill');return true;
+}
+function editSegHourly(segId,kind){
+ kind=kind||'bill';
+ var o=data.orders.find(function(x){return x.id===window._billOrderId});
+ if(!o||mode!=='admin'){toast('只有會計能修改');return;}
+ var b=billData(o,kind),s=(b.segments||[]).find(function(x){return x.id===segId});
+ if(!s)return;
+ guardEdit(o,s.name+' 一小時報價',function(){
+  var cur=segHourly(s);
+  $('modal').innerHTML='<div class="modal"><div class="box"><h3>'+esc(s.name)+' 幹部報單：一小時多少？</h3>'+
+  '<p class="muted">一節10分鐘＝一小時÷6。例：1800/小時 → 一節300。代支＝節數×一節，自動重算應收／實收。</p>'+
+  '<div class="chips">'+QUICK_HOURLY.map(function(h){return '<button data-qh="'+h+'">'+h+'（一節'+segFromHourly(h)+'）</button>'}).join('')+'</div>'+
+  '<label>一小時報價<input id="hourlyVal" type="number" inputmode="numeric" min="0" value="'+cur+'"></label>'+
+  '<p class="big" id="hourlyHint"></p><p class="formerr" id="hourlyErr"></p>'+
+  '<div class="row"><button class="primary grow" id="hourlyGo">確定</button><button id="hourlyCancel">取消</button></div></div></div>';
+  function hint(){var h=Number($('hourlyVal').value);$('hourlyHint').textContent=isFinite(h)&&h>=0?('一節 '+money2(segFromHourly(h))):'';}
+  hint();$('hourlyVal').addEventListener('input',hint);
+  document.querySelectorAll('[data-qh]').forEach(function(btn){btn.onclick=function(){$('hourlyVal').value=btn.dataset.qh;hint();$('hourlyGo').click();};});
+  $('hourlyCancel').onclick=function(){window._billOrderId=o.id;showBill(kind);};
+  setModalKeys(function(e){if(e.key==='Enter'){$('hourlyGo').click();return true;}if(e.key==='Escape'){$('hourlyCancel').click();return true;}return false;});
+  $('hourlyVal').focus();$('hourlyVal').select();
+  $('hourlyGo').onclick=function(){var h=Number($('hourlyVal').value);if(!isFinite(h)||h<0){$('hourlyErr').textContent='一小時報價不能是負數';$('hourlyVal').focus();return;}
+   confirmModal('確認快速改節費',esc(s.name)+' 一小時 '+money2(segHourly(s))+'（一節 '+money2(segRate(s))+'） → '+money2(h)+'（一節 '+money2(segFromHourly(h))+'），確定儲存？','確定儲存',function(){applySegHourly(o,s,h,kind);},function(){window._billOrderId=o.id;showBill(kind);});};
+ },kind);
 }
 function renderStaff(){
  if(!canOperate()){$('main').innerHTML='<div class="card"><p class="muted">只有控台／會計能看公關操作。</p></div>';return;}
@@ -1435,7 +1475,7 @@ function changePin(which){
  };
 }
 var FIELDS={
- staff:[['name','姓名','text',1],['phone','電話','tel'],['agencyId','經紀公司','agency'],['agent','經紀人','text'],['hire','到職日','date'],['lastWorkDate','最後上班日','date'],['status','狀態','staffstatus'],['note','備註','text']],
+ staff:[['name','姓名','text',1],['phone','電話','tel'],['agencyId','經紀公司','agency'],['agent','經紀人','text'],['hourlyRate','一小時報價（幹部報單）','number'],['segRate','每節金額（一小時÷6）','number'],['hire','到職日','date'],['lastWorkDate','最後上班日','date'],['status','狀態','staffstatus'],['note','備註','text']],
  managers:[['name','姓名','text',1],['phone','電話','tel'],['agencyId','所屬經紀公司','agency'],['title','職稱','text'],['hire','到職日','date'],['note','備註','text']],
  agencies:[['name','公司名稱','text',1],['contact','聯絡人','text'],['phone','電話','tel'],['note','備註','text']],
  products:[['name','品名','text',1],['price','售價','number',1],['cat','分類','cat'],['cost','成本','number']]
@@ -1496,7 +1536,7 @@ function crudHtml(col){
   var bound=col==='agencies'?data.staff.concat(data.managers).filter(function(y){return y.agencyId===x.id}).length:0;
   return '<div class="staffrow"><b>'+esc(x.name)+'</b><span>'+esc(x.phone||'')+'</span>'+
    (col==='agencies'?'<span>'+esc(x.contact?('聯絡人 '+x.contact):'')+'</span><span>綁定 '+bound+' 人</span>'+(x.note?'<span>'+esc(x.note)+'</span>':''):'')+
-   (ag?'<span>'+esc(ag.name)+'</span>':'')+(col==='managers'&&x.title?'<span>'+esc(x.title)+'</span>':'')+(col==='staff'?'<span>最後上班 '+(staffLastWorkDate(x)?fmtTwDate(staffLastWorkDate(x)):'未填')+'</span>'+((x.agencyHistory&&x.agencyHistory.length)?'<span class="agencyhist">換經紀紀錄 '+x.agencyHistory.length+' 筆</span>':''):'')+(col==='products'?'<span>'+money(x.price)+'／'+esc(x.cat)+'</span>':'')+
+   (ag?'<span>'+esc(ag.name)+'</span>':'')+(col==='managers'&&x.title?'<span>'+esc(x.title)+'</span>':'')+(col==='staff'?'<span>'+money(segHourly(x))+'/小時（一節 '+money(segRate(x))+'）</span><span>最後上班 '+(staffLastWorkDate(x)?fmtTwDate(staffLastWorkDate(x)):'未填')+'</span>'+((x.agencyHistory&&x.agencyHistory.length)?'<span class="agencyhist">換經紀紀錄 '+x.agencyHistory.length+' 筆</span>':''):'')+(col==='products'?'<span>'+money(x.price)+'／'+esc(x.cat)+'</span>':'')+
    '<span>'+(x.active===false?'已停用':'啟用')+'</span>'+
    '<button onclick="editRecord(\''+col+'\',\''+x.id+'\')">編輯</button>'+
    '<button onclick="toggleActive(\''+col+'\',\''+x.id+'\')">'+(x.active===false?'啟用':'停用')+'</button>'+
@@ -1519,6 +1559,7 @@ function editRecord(col,id){
   else{html+='<label>'+f[1]+req+'<input id="f-'+f[0]+'" type="'+(f[2]||'text')+'" '+(f[2]==='number'?'inputmode="numeric" min="0"':'')+' value="'+esc(x[f[0]]||'')+'"></label>';}
  });
  html+='</div>';
+ if(col==='staff'){html+='<div class="consentbox"><h4>幹部報單快速改</h4><p class="muted">幹部報一小時多少就填多少，一節自動算：一小時÷6。例1800→一節300。</p><div class="chips">'+QUICK_HOURLY.map(function(h){return '<button type="button" data-staffqh="'+h+'">'+h+'（一節'+segFromHourly(h)+'）</button>'}).join('')+'</div></div>';}
  if(col==='staff'&&id&&orig&&orig.agencyId){
   var lw=staffLastWorkDate(x);
   html+='<div class="consentbox"><h4>換經紀公司檢查</h4>'+
@@ -1537,9 +1578,17 @@ function editRecord(col,id){
    if(e.key==='Escape'){closeModal();return true;}
    return false;});
  var firstInput=document.querySelector('#modal input');if(firstInput&&window.innerWidth>=700){firstInput.focus();}
+ if(col==='staff'){
+  var hEl=$('f-hourlyRate'),rEl=$('f-segRate');
+  if(hEl&&rEl){if(hEl.value===''&&rEl.value!=='')hEl.value=hourlyFromSeg(Number(rEl.value));if(rEl.value===''&&hEl.value!=='')rEl.value=segFromHourly(Number(hEl.value));if(hEl.value===''&&rEl.value===''){hEl.value=2100;rEl.value=350;}
+   hEl.addEventListener('input',function(){var h=Number(hEl.value);if(isFinite(h)&&h>=0)rEl.value=segFromHourly(h);});
+   rEl.addEventListener('input',function(){var r=Number(rEl.value);if(isFinite(r)&&r>=0)hEl.value=hourlyFromSeg(r);});
+   document.querySelectorAll('[data-staffqh]').forEach(function(btn){btn.onclick=function(){hEl.value=btn.dataset.staffqh;rEl.value=segFromHourly(Number(btn.dataset.staffqh));hEl.focus();};});}
+ }
  $('recSave').onclick=function(){
   FIELDS[col].forEach(function(f){x[f[0]]=String($('f-'+f[0]).value).trim();});
   if(col==='products'){if(x.price===''){$('recErr').textContent='售價必填';return;}x.price=Number(x.price);x.cost=x.cost===''?0:Number(x.cost);if(!isFinite(x.price)||!isFinite(x.cost)){$('recErr').textContent='售價／成本要填數字';return;}if(x.price<0||Number(x.cost)<0){$('recErr').textContent='售價／成本不能是負數';return;}x.custom=x.name==='外買';}
+  if(col==='staff'){x.hourlyRate=x.hourlyRate===''?2100:Number(x.hourlyRate);x.segRate=x.segRate===''?segFromHourly(x.hourlyRate):Number(x.segRate);if(!isFinite(x.hourlyRate)||!isFinite(x.segRate)||x.hourlyRate<0||x.segRate<0){$('recErr').textContent='一小時報價／每節金額不能是負數';return;}}
   if(!x.name){$('recErr').textContent=({staff:'姓名必填',managers:'姓名必填',agencies:'公司名稱必填',products:'品名必填'})[col]||'名稱必填';$('f-name').focus();return;}
   if(col==='agencies'&&data.agencies.some(function(a){return a.id!==x.id&&(a.name||'').trim()===x.name})){$('recErr').textContent='已有同名經紀公司，請換名稱或編輯原本那間';$('f-name').focus();return;}
   if(col==='managers'&&data.managers.some(function(m){return m.id!==x.id&&(m.name||'').trim()===x.name})){$('recErr').textContent='已有同名幹部，請換名稱或編輯原本那位';$('f-name').focus();return;}
