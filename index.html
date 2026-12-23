@@ -226,6 +226,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  .keypad{gap:8px}.keypad button{min-height:56px;font-size:24px}
  .pinDots{min-height:40px;font-size:24px}
 }
+/* 包廂詳情分頁按鈕跳轉 */
+.roomhead{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 10px}
+.roomtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.roomtabs.cadre{grid-template-columns:repeat(2,1fr)}
+.roomtabs button{min-height:56px;font-size:18px;font-weight:800;border-radius:14px;background:#fff;padding:8px 4px;white-space:nowrap}
+.roomtabs button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 6px 16px rgba(29,95,214,.28)}
+.tabnext{display:flex;gap:10px;margin-top:16px}
+.tabnext button{flex:1;min-height:60px;font-size:19px;font-weight:800;border-radius:14px}
+@media(max-width:699px){.roomtabs{gap:6px}.roomtabs button{font-size:16px;min-height:54px;padding:6px 2px}}
 @media print{.receipt{width:80mm;margin:0;padding:4mm}}
 @media print{body>*{display:none!important}#printArea{display:block!important}
  .receipt{box-shadow:none;border:none}}
@@ -243,7 +252,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='cadre',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
-var view='rooms',currentRoom=null,cat='全部',lastAct=Date.now();
+var view='rooms',currentRoom=null,cat='全部',lastAct=Date.now(),roomTab='overview';
 var TYPES=['秀檯','坐檯','框檯','小框','內全','外全'];
 var STATUSES=['空包廂','使用中','待結帳','清潔中','維修中'];
 function $(id){return document.getElementById(id)}
@@ -420,51 +429,75 @@ document.addEventListener('keydown',function(e){
  if(e.key==='Escape'&&currentRoom&&!$('modal').innerHTML)closeRoom();
 });
 function closeModal(){modalKeyHandler=null;$('modal').innerHTML=''}
-function openRoom(id){currentRoom=id;renderRoom()}
-function closeRoom(){currentRoom=null;$('overlay').innerHTML='';render()}
+function openRoom(id){currentRoom=id;roomTab=activeOrder(id)?'overview':(canOperate()?'manager':'overview');renderRoom(false)}
+function closeRoom(){currentRoom=null;roomTab='overview';$('overlay').innerHTML='';render()}
+function setRoomTab(t){roomTab=t;renderRoom(false)}
 function renderRoom(keepScroll){
  var r=data.rooms.find(function(x){return x.id===currentRoom});if(!r)return;
  var ov=document.querySelector('#overlay .overlay');
  var prevScroll=(keepScroll===false)?0:(ov?ov.scrollTop:0);
- var o=activeOrder(r.id),now=Date.now(),html='<div class="overlay">';
+ var o=activeOrder(r.id),now=Date.now(),op=canOperate();
+ var tabs=op?[['overview','總覽'],['manager','幹部'],['staff','公關'],['dish','菜品'],['bill','結帳單']]
+            :[['overview','總覽'],['bill','結帳單']];
+ if(!tabs.some(function(t){return t[0]===roomTab}))roomTab='overview';
+ var html='<div class="overlay"><div class="roomhead">';
  html+='<div class="row"><button onclick="closeRoom()">← 返回包廂牆</button><div class="big">'+r.num+' 包廂</div>'+
   '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div></div>';
- if(canOperate()){
-  html+='<div class="card"><b>包廂狀態</b><div class="chips" style="margin-top:8px">'+
-   STATUSES.map(function(s){return '<button class="'+(roomStatus(r)===s?'on':'')+'" onclick="setRoomStatus(\''+s+'\')">'+s+'</button>'}).join('')+'</div></div>';
- }
+ html+='<div class="roomtabs'+(op?'':' cadre')+'">'+tabs.map(function(t){
+   return '<button class="'+(roomTab===t[0]?'on':'')+'" onclick="setRoomTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div></div>';
+ function nextBtn(tab,label){return '<div class="tabnext"><button class="primary" onclick="setRoomTab(\''+tab+'\')">'+label+' →</button></div>'}
  if(!o){
-  html+='<div class="card"><h3>尚未開包廂</h3>';
-  if(canOperate()){
-   html+='<p>第一步：選幹部（一定要有幹部才能開包廂）</p><div class="chips">'+
+  if(roomTab==='manager'&&op){
+   html+='<div class="card"><h3>選幹部開包廂</h3><p>一定要有幹部才能開包廂，選好自動跳公關頁。</p><div class="chips">'+
     data.managers.filter(function(m){return m.active}).map(function(m){
-     return '<button class="primary" onclick="openOrder(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')+'</div>';
-  }else html+='<p class="muted">幹部查看模式不能開單。</p>';
-  html+='</div></div>';$('overlay').innerHTML=html;restoreOverlayScroll(prevScroll);return;
+     return '<button class="primary" onclick="openOrder(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')+'</div></div>';
+  }else{
+   html+='<div class="card"><h3>尚未開包廂</h3><p class="muted">'+(op?'按上方「幹部」選幹部開包廂。':'幹部查看模式不能開單。')+'</p></div>';
+   if(op)html+=nextBtn('manager','選幹部開包廂');
+  }
+  html+='</div>';$('overlay').innerHTML=html;restoreOverlayScroll(prevScroll);return;
  }
  var t=totals(o);
- html+='<div class="card"><h3>已點餐點</h3>'+(o.items.length?'<table>'+o.items.map(function(i){
-   return '<tr><td>'+esc(i.name)+'</td><td class="r">×'+i.qty+'</td><td class="r">'+(i.comp?'招待':money(i.price*i.qty))+'</td></tr>'}).join('')+
-   '</table><p class="r" style="text-align:right">小計 '+money(t.itemSum)+'</p>':'<p class="muted">還沒點餐</p>')+'</div>';
- var inRoom=o.segments.filter(function(s){return !s.end});
- html+='<div class="card"><h3>公關目前時間</h3>'+(o.segments.length?o.segments.map(function(s){
-   var segN=s.end?s.seg:segCalc(s.type,s.start,now).seg;
-   return '<div class="staffrow segrow"><b>'+esc(s.name)+'</b><span class="pill">'+s.type+'</span>'+
-   '<span class="segtime">'+segText(s,now)+'</span>'+
-   (canOperate()&&!s.end?'<button onclick="endSegment(\''+s.id+'\')">出包廂</button>':'')+
-   '<span class="segmeta">約 '+notation(s.start)+' 進'+(s.end?' · 約 '+notation(segCalc(s.type,s.start,s.end).endDisp)+' 出':'')+
-   ' · 代支 '+money(s.end?s.amount:segN*350)+'</span></div>'}).join(''):'<p class="muted">還沒有公關</p>')+'</div>';
- if(canOperate()){
-  html+='<div class="card"><h3>1 幹部</h3><div class="chips">'+data.managers.filter(function(m){return m.active}).map(function(m){
+ if(roomTab==='overview'){
+  if(op){
+   html+='<div class="card"><b>包廂狀態</b><div class="chips" style="margin-top:8px">'+
+    STATUSES.map(function(s){return '<button class="'+(roomStatus(r)===s?'on':'')+'" onclick="setRoomStatus(\''+s+'\')">'+s+'</button>'}).join('')+'</div></div>';
+  }
+  html+='<div class="card"><h3>已點餐點</h3>'+(o.items.length?'<table>'+o.items.map(function(i){
+    return '<tr><td>'+esc(i.name)+'</td><td class="r">×'+i.qty+'</td><td class="r">'+(i.comp?'招待':money(i.price*i.qty))+'</td></tr>'}).join('')+
+    '</table><p class="r" style="text-align:right">小計 '+money(t.itemSum)+'</p>':'<p class="muted">還沒點餐</p>')+'</div>';
+  html+='<div class="card"><h3>公關目前時間</h3>'+(o.segments.length?o.segments.map(function(s){
+    var segN=s.end?s.seg:segCalc(s.type,s.start,now).seg;
+    return '<div class="staffrow segrow"><b>'+esc(s.name)+'</b><span class="pill">'+s.type+'</span>'+
+    '<span class="segtime">'+segText(s,now)+'</span>'+
+    (op&&!s.end?'<button onclick="endSegment(\''+s.id+'\')">出包廂</button>':'')+
+    '<span class="segmeta">約 '+notation(s.start)+' 進'+(s.end?' · 約 '+notation(segCalc(s.type,s.start,s.end).endDisp)+' 出':'')+
+    ' · 代支 '+money(s.end?s.amount:segN*350)+'</span></div>'}).join(''):'<p class="muted">還沒有公關</p>')+'</div>';
+  html+=op?nextBtn('staff','公關進包廂'):nextBtn('bill','看結帳單');
+ }else if(roomTab==='manager'){
+  html+='<div class="card"><h3>幹部</h3><div class="chips">'+data.managers.filter(function(m){return m.active}).map(function(m){
     return '<button class="'+(o.managerId===m.id?'on':'')+'" onclick="setManager(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')+'</div></div>';
-  html+='<div class="card" id="stepStaff"><h3>2 公關進包廂</h3>'+staffPickerHtml(r.id)+'</div>';
-  html+='<div class="card" id="stepDish"><h3>3 菜品</h3>'+dishHtml(o)+'</div>';
+  html+=nextBtn('staff','下一步：公關');
+ }else if(roomTab==='staff'){
+  html+='<div class="card"><h3>公關進包廂</h3>'+staffPickerHtml(r.id)+'</div>';
+  if(o.segments.length){
+   html+='<div class="card"><h3>已進包廂</h3>'+o.segments.map(function(s){
+    return '<div class="staffrow segrow"><b>'+esc(s.name)+'</b><span class="pill">'+s.type+'</span>'+
+    '<span class="segtime">'+segText(s,now)+'</span>'+
+    (!s.end?'<button onclick="endSegment(\''+s.id+'\')">出包廂</button>':'')+'</div>'}).join('')+'</div>';
+  }
+  html+=nextBtn('dish','下一步：菜品');
+ }else if(roomTab==='dish'){
+  html+='<div class="card"><h3>菜品</h3>'+dishHtml(o)+'</div>';
+  html+=nextBtn('bill','看結帳單');
+ }else if(roomTab==='bill'){
+  html+='<div class="card"><h3>結帳單</h3><div class="row">'+
+   '<button class="primary" onclick="showBill(\'bill\')">結帳單預覽'+(op?'／點改':'')+'</button>'+
+   '<button onclick="showBill(\'cadre\')">幹部單（只能看）</button>'+
+   (op?'<button onclick="checkout()">結帳</button><button class="danger" onclick="cancelOrder()">取消單</button>':'')+
+   '</div><p class="big">合計 '+money(t.cash)+'　現金 '+money(t.cash)+'　刷卡 '+money(t.card)+'</p></div>';
+  html+=nextBtn('overview','回總覽');
  }
- html+='<div class="card"><h3>4 結帳單</h3><div class="row">'+
-  '<button class="primary" onclick="showBill(\'bill\')">結帳單預覽'+(canOperate()?'／點改':'')+'</button>'+
-  '<button onclick="showBill(\'cadre\')">幹部單（只能看）</button>'+
-  (canOperate()?'<button onclick="checkout()">結帳</button><button class="danger" onclick="cancelOrder()">取消單</button>':'')+
-  '</div><p class="big">合計 '+money(t.cash)+'　現金 '+money(t.cash)+'　刷卡 '+money(t.card)+'</p></div>';
  html+='</div>';$('overlay').innerHTML=html;restoreOverlayScroll(prevScroll);
 }
 function restoreOverlayScroll(y){
@@ -513,10 +546,8 @@ function openOrder(mid){
  data.orders.push(o);r.manual=false;r.status='使用中';
  if(view==='rooms')renderRooms();
  save('rooms',r);
- save('orders',o,r.num+'開包廂 幹部'+m.name).then(function(){
-   renderRoom(false);
-   setTimeout(function(){scrollOverlayTo('stepStaff')},60);
- });
+ roomTab='staff';
+ save('orders',o,r.num+'開包廂 幹部'+m.name).then(function(){renderRoom(false);});
 }
 function setManager(mid){var o=curOrder(),m=data.managers.find(function(x){return x.id===mid});
  o.managerId=mid;o.managerName=m.name;saveOrder(o);}
