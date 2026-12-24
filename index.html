@@ -570,7 +570,7 @@ button.settlebtn{background:#174ea8;border-color:#174ea8;color:#fff;font-weight:
 td.r,.amt,.reportstat .v,.daystrip b{font-variant-numeric:tabular-nums}
 @media(max-width:699px){.room .amtline{font-size:20px}.room .mgr{font-size:17px}.quickbar button{flex:1 1 42%;min-height:56px;font-size:17px}.quickbar .qamt{flex:1 1 100%}.acctstrip .stat{font-size:15px;padding:7px 11px}}
 @media(min-width:700px) and (max-width:1023px){.room{min-height:168px}.quickbar button{min-height:60px}}
-/* 小姐薪水表：一週一個週期 */
+/* 公關薪資表：一週一個週期 */
 .salarybar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}
 .salarybar label{flex:0 1 190px;margin:0}.salarybar button{min-height:52px;font-weight:900}
 .salaryweek{font-size:20px;font-weight:900;color:var(--blue-d);padding:10px 4px}
@@ -584,7 +584,7 @@ td.r,.amt,.reportstat .v,.daystrip b{font-variant-numeric:tabular-nums}
 .negnet{color:#c62828!important}.payslip .pstable .psnetcell.negnet{background:#fde8ec}.payslip .pstable .psnetcell.negnet b{color:#c62828}
 @media(max-width:699px){.salarytable{min-width:1040px}.salarybar label{flex:1 1 100%}.salarybar button{flex:1}.salaryweek{flex:1 1 100%;text-align:center}}
 @media print{@page salary{size:A4 landscape;margin:12mm}.salaryprint{page:salary;color:#000}.salaryprint h2{text-align:center}.salaryprint table{width:100%;border-collapse:collapse}.salaryprint th,.salaryprint td{border:1px solid #999;padding:7px 9px}.salaryprint .agencyrow td{background:#e5e7eb;font-weight:900}.salaryprint .subrow td,.salaryprint .totalrow td{font-weight:900;background:#f3f4f6}.salaryprint .sign{margin-top:28px}}
-/* 個人薪水條（細長條）：一列欄位、高度壓低，A4 橫向一頁多張、沿虛線裁切 */
+/* 個人薪資條（細長條）：一列欄位、高度壓低，A4 橫向一頁多張、沿虛線裁切 */
 .salarytable .payslipbtn{min-height:52px;font-weight:900;white-space:nowrap}
 .payslip{background:#fff;color:#111;width:min(281mm,100%);margin:0 auto 3mm;padding:0;font-variant-numeric:tabular-nums;box-sizing:border-box;border:1px solid #8aa3c4;border-bottom:1.5px dashed #8aa3c4;break-inside:avoid;page-break-inside:avoid}
 .payslip .pstable{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -1347,7 +1347,7 @@ body.viewer .viewerwall{height:calc(100dvh - 118px)!important} /* 看台上方�
 }
 @media print{.rooms,.viewerwall,.skel{height:auto!important}}
 
-/* ===== 小姐薪水表藏選單＋字縮小（2026-12-24 平板截圖）：只從右上角選單進，報表頁不露出 ===== */
+/* ===== 公關薪資表藏選單＋字縮小（2026-12-24 平板截圖）：只從右上角選單進，報表頁不露出 ===== */
 #salaryCard{font-size:var(--fs)!important}
 #salaryCard h3{font-size:calc(var(--fs) + 1px)!important;margin:0 0 4px!important}
 #salaryCard .muted{font-size:var(--fs-s)!important;margin:2px 0!important}
@@ -1367,7 +1367,7 @@ body.viewer .viewerwall{height:calc(100dvh - 118px)!important} /* 看台上方�
 @media(max-width:699px){.salarytable{min-width:880px!important}.salarybar label{flex:1 1 100%!important}}
 @media print{#salaryCard{display:none!important}} /* 畫面卡不進列印，列印走 salaryprint/payslip */
 
-/* ===== 小姐薪水表以經紀公司為單位：每家公司一個區塊（公司名＋小計，底下列小姐），列印一家公司一頁 ===== */
+/* ===== 公關薪資表以經紀公司為單位：每家公司一個區塊（公司名＋小計，底下列小姐），列印一家公司一頁 ===== */
 .salaryagency{border:1px solid var(--line,#c9d6ea);border-radius:12px;margin:10px 0;overflow:hidden;background:#fff}
 .salaryagencyhead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;background:#17345c;color:#fff;padding:8px 12px;font-weight:900}
 .salaryagencyhead .agname{font-size:calc(var(--fs) + 2px)}
@@ -1443,7 +1443,7 @@ button.dish .price{font-size:11px!important}
 @media(max-width:699px){.dishwrap{grid-template-columns:56px minmax(0,1fr)!important}.dishwrap .grid{grid-template-columns:repeat(4,1fr)!important}button.dish{min-height:48px!important;height:48px!important;font-size:12px!important}}
 @media(min-width:700px) and (orientation:portrait){.dishwrap .grid{grid-template-columns:repeat(5,1fr)!important}}
 
-/* ===== 薪水表/薪水條列印預覽（2026-12-25）：按列印先預覽，照列印版面、照經紀公司分頁，確認再印 ===== */
+/* ===== 薪資表/薪資條列印預覽（2026-12-25）：按列印先預覽，照列印版面、照經紀公司分頁，確認再印 ===== */
 .modal .box.previewbox{width:min(1100px,100%)!important;max-width:min(96vw,1100px)!important}
 .printpreview{background:#dfe6f0;border-radius:10px;padding:12px;display:grid;gap:14px}
 .previewpagelabel{font-size:12px;font-weight:900;color:#40536e;margin:0 2px 5px}
@@ -1515,10 +1515,11 @@ button.dish .price{font-size:11px!important}
 <div class="hintbar" id="hintbar"></div>
 <div id="ptr" aria-live="polite">下拉更新</div>
 <main id="main"><div class="loadingtext">載入中…</div><div class="skel"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div></main>
-<div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
+<div id="updateBanner" role="alert"><span id="updateText">有新版</span><button id="updateBtn" onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0400'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0430'; /* 改版只改這行：日期-時間，越大越新 */
+var APK_VERSION_CODE=3; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -2088,7 +2089,7 @@ function render(){
   +'<div class="menupanel'+(_menuOpen?' open':'')+'" id="mobileMenuPanel">'
   +'<button class="'+(cur==='rooms'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'rooms\')">包廂</button>'
   +'<button class="'+(cur==='report'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'report\')">報表</button>'
-  +'<button class="'+(cur==='salary'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'salary\')">小姐薪水表</button>'
+  +'<button class="'+(cur==='salary'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'salary\')">公關薪資表</button>'
   +'<button class="'+(cur==='backend'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'backend\')">後台'+holdBadge+'</button>'
   +'<button class="'+(cur==='pin'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'pin\')">改密碼</button>'
   +'<button onclick="closeMobileMenu();showHandover()">交班</button>'
@@ -2805,7 +2806,7 @@ function bleLinesCanvas(lines){
  var ctx=canvas.getContext('2d');
  var wrapped=[];
  lines.forEach(function(line){
-  var bold=/結帳單|薪水條|薪水表|金額合計|實領/.test(line);
+  var bold=/結帳單|薪資條|薪資表|金額合計|實領/.test(line);
   ctx.font=(bold?'bold 28px':'24px')+' sans-serif';
   var rest=String(line);
   if(!rest){wrapped.push({text:'',bold:bold});return}
@@ -2893,7 +2894,7 @@ window.__blePrintCurrent=function(){
 var _salaryBleLines=[];
 function payslipBleLines(r,sum,opts){
  opts=opts||{};
- var lines=['個人薪水條'];
+ var lines=['個人薪資條'];
  if(opts.reprint)lines.push('補印 '+ (opts.printTime||''),'金額與原條相同，勿重複付款');
  lines.push('週期 '+fmtTwDate(sum.weekStart)+'～'+fmtTwDate(sum.weekEnd),
   '經紀公司：'+r.agencyName,'編號：'+(r.code||'—')+' 姓名：'+r.name+(r.inferred?'（舊段推算）':''),
@@ -2903,8 +2904,8 @@ function payslipBleLines(r,sum,opts){
  return lines;
 }
 function blePrintSalary(){
- if(mode!=='admin'){toast('只有會計能藍牙列印薪水表');return;}
- if(!_salaryBleLines.length){toast('先開薪水表預覽');return;}
+ if(mode!=='admin'){toast('只有會計能藍牙列印薪資表');return;}
+ if(!_salaryBleLines.length){toast('先開薪資表預覽');return;}
  if(!salaryPrintGuard())return;
  blePrintLines(_salaryBleLines);
 }
@@ -3537,7 +3538,7 @@ function exportReportCsv(){
  toast('已匯出 CSV');
 }
 
-/* ===== 小姐薪水表：一週一個週期（週一～週日營業日，07:00切日） =====
+/* ===== 公關薪資表：一週一個週期（週一～週日營業日，07:00切日） =====
    小姐薪水一節 $280；化妝一次 $500，會計輸入次數；洗衣一週固定 $350。
    實領＝節數×280－化妝次數×500－洗衣350。本週沒節數也沒化妝者不扣洗衣，避免沒上班變負數。
    化妝次數依每位公關＋該週週一存入 weeklyMakeupCounts[週一]。 */
@@ -3640,15 +3641,15 @@ function salarySummary(weekStart,now){
 }
 function salaryHtml(){
  var sum=salarySummary(currentSalaryWeek());
- var h='<div class="card" id="salaryCard"><h3>小姐薪水表</h3>'+
+ var h='<div class="card" id="salaryCard"><h3>公關薪資表</h3>'+
   '<p class="muted"><b>一節 $280、化妝 $500、洗衣 $350</b>，實領＝節數×280－化妝×500－350</p>'+
   '<div class="salarybar"><button onclick="shiftSalaryWeek(-1)">← 上一週</button>'+
   '<span class="salaryweek">'+fmtTwDate(sum.weekStart)+'（週一）～ '+fmtTwDate(sum.weekEnd)+'（週日）</span>'+
   '<button onclick="shiftSalaryWeek(1)">下一週 →</button><button onclick="thisSalaryWeek()">本週</button>'+
   '<label>選任一天跳該週<input type="date" value="'+sum.weekStart+'" onchange="setSalaryWeek(this.value)"></label>'+
-  '<button class="primary" onclick="printSalary()">列印薪水表</button>'+
-   '<button onclick="printAllPayslips()">全部列印細長條薪水條（照經紀公司分組）</button>'+
-  '<label class="reprintlabel" title="印到一半卡紙或斷線重印時勾選，每張薪水條會標「補印」與列印時間，金額不變"><input type="checkbox" id="payslipReprint"'+(_payslipReprint?' checked':'')+' onchange="_payslipReprint=this.checked">補印標記</label>'+
+  '<button class="primary" onclick="printSalary()">列印薪資表</button>'+
+   '<button onclick="printAllPayslips()">全部列印細長條薪資條（照經紀公司分組）</button>'+
+  '<label class="reprintlabel" title="印到一半卡紙或斷線重印時勾選，每張薪資條會標「補印」與列印時間，金額不變"><input type="checkbox" id="payslipReprint"'+(_payslipReprint?' checked':'')+' onchange="_payslipReprint=this.checked">補印標記</label>'+
   '<button onclick="exportSalaryCsv()">匯出薪水 CSV</button></div>'+
   '';
  if(!sum.rows.length)h+='<div class="emptybox">本週尚無公關資料</div>';
@@ -3658,14 +3659,14 @@ function salaryHtml(){
    '<span>化妝 <span data-salary-head-makeup-count="'+esc(g.key)+'">'+g.makeupCount+'</span> 次 -<span data-salary-head-makeup-fee="'+esc(g.key)+'">'+money2(g.makeupFee)+'</span></span>'+
    '<span>洗衣 -<span data-salary-head-laundry="'+esc(g.key)+'">'+money2(g.laundry)+'</span></span>'+
    '<span class="agnet">實領小計 <span data-salary-head-net="'+esc(g.key)+'">'+money2(g.net)+'</span></span></span></div>'+
-   '<div class="salarywrap"><table class="salarytable"><tr><th>編號</th><th>姓名</th><th class="r">總節數</th><th class="r">薪水（節×280）</th><th class="r">化妝次數</th><th class="r">化妝費（次×500）</th><th class="r">洗衣費</th><th class="r">實領</th><th>個人薪水條</th></tr>';
+   '<div class="salarywrap"><table class="salarytable"><tr><th>編號</th><th>姓名</th><th class="r">總節數</th><th class="r">薪水（節×280）</th><th class="r">化妝次數</th><th class="r">化妝費（次×500）</th><th class="r">洗衣費</th><th class="r">實領</th><th>個人薪資條</th></tr>';
   g.rows.forEach(function(r){
    h+='<tr data-salary-row data-agency-key="'+esc(g.key)+'" data-seg="'+r.seg+'" data-main="'+(r.mainRow?1:0)+'"><td>'+esc(r.code||'—')+'</td><td><b>'+esc(r.name)+'</b>'+(r.inferred?'<br><small style="color:#b26a00;font-weight:700">舊段推算</small>':'')+'</td>'+
     '<td class="r">'+r.seg+' 節</td><td class="r">'+money2(r.salary)+'</td>'+
     '<td class="r">'+((r.staffId&&r.mainRow)?'<input type="number" inputmode="numeric" min="0" step="1" aria-label="'+esc(r.name)+' 本週化妝次數" data-salary-makeup data-staff-id="'+esc(r.staffId)+'" value="'+r.makeupCount+'" onchange="saveSalaryMakeup(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"> 次':'<span class="muted" title="公關資料已刪除，無法存次數">'+r.makeupCount+' 次</span>')+'</td>'+
     '<td class="r" data-salary-makeup-fee>'+money2(r.makeupFee)+'</td><td class="r" data-salary-laundry>'+money2(r.laundry)+'</td>'+
     '<td class="r salarynet'+(r.net<0?' negnet':'')+'" data-salary-net>'+money2(r.net)+(r.net<0?'<br><small>實領為負，請確認</small>':'')+'</td>'+
-    '<td><button class="payslipbtn" data-payslip-key="'+esc(r.key)+'" onclick="printPayslip(this)">列印薪水條</button></td></tr>';
+    '<td><button class="payslipbtn" data-payslip-key="'+esc(r.key)+'" onclick="printPayslip(this)">列印薪資條</button></td></tr>';
   });
   h+='<tr class="subrow"><td colspan="2">'+esc(g.agencyName)+' 小計</td><td class="r">'+g.seg+' 節</td><td class="r" data-salary-sub-salary="'+esc(g.key)+'">'+money2(g.salary)+'</td>'+
    '<td class="r" data-salary-sub-makeup-count="'+esc(g.key)+'">'+g.makeupCount+' 次</td><td class="r" data-salary-sub-makeup-fee="'+esc(g.key)+'">'+money2(g.makeupFee)+'</td><td class="r" data-salary-sub-laundry="'+esc(g.key)+'">'+money2(g.laundry)+'</td><td class="r" data-salary-sub-net="'+esc(g.key)+'">'+money2(g.net)+'</td><td></td></tr></table></div></section>';
@@ -3704,7 +3705,7 @@ function updateSalaryTotalsDom(){
  pairs.forEach(function(p){var el=document.querySelector('['+p[0]+']');if(el)el.textContent=p[1];});
 }
 function saveSalaryMakeup(el){
- if(mode!=='admin'){toast('只有會計能改薪水表');return;}
+ if(mode!=='admin'){toast('只有會計能改薪資表');return;}
  var st=(data.staff||[]).find(function(x){return x.id===el.getAttribute('data-staff-id')});
  if(!st){toast('找不到這位公關資料');render();return;}
  var raw=String(el.value).trim(),count=raw===''?0:Number(raw);
@@ -3714,7 +3715,7 @@ function saveSalaryMakeup(el){
  function doSave(){
   st.weeklyMakeupCounts=st.weeklyMakeupCounts||{};st.weeklyMakeupCounts[week]=count;
   updateSalaryTotalsDom();
-  save('staff',st,'薪水表 '+week+' '+st.name+' 化妝 '+count+' 次').then(function(){toast(st.name+' 本週化妝 '+count+' 次已存');});
+  save('staff',st,'薪資表 '+week+' '+st.name+' 化妝 '+count+' 次').then(function(){toast(st.name+' 本週化妝 '+count+' 次已存');});
  }
  var sum=salarySummary(week),row=sum.rows.find(function(r){return r.staffId===st.id&&r.mainRow});
  var seg=row?row.seg:0,calc=salaryCalc(seg,count);
@@ -3727,7 +3728,7 @@ function saveSalaryMakeup(el){
  doSave();
 }
 function salaryPrintHeadHtml(sum){
- return '<h2>小姐薪水表</h2><p style="text-align:center">週期 '+fmtTwDate(sum.weekStart)+'（週一）～ '+fmtTwDate(sum.weekEnd)+'（週日）營業日（07:00切日）<br>一節 $280｜化妝一次 $500｜洗衣一週 $350<br>列印時間 '+esc(fmtTwTime(Date.now()))+'</p>'+
+ return '<h2>公關薪資表</h2><p style="text-align:center">週期 '+fmtTwDate(sum.weekStart)+'（週一）～ '+fmtTwDate(sum.weekEnd)+'（週日）營業日（07:00切日）<br>一節 $280｜化妝一次 $500｜洗衣一週 $350<br>列印時間 '+esc(fmtTwTime(Date.now()))+'</p>'+
   '<p class="grandline">全部總計：'+sum.total.seg+' 節｜薪水 '+money2(sum.total.salary)+'｜化妝 '+sum.total.makeupCount+' 次 -'+money2(sum.total.makeupFee)+'｜洗衣 -'+money2(sum.total.laundry)+'｜實領總計 '+money2(sum.total.net)+'</p>';
 }
 function salaryPrintGroupHtml(g,gi){
@@ -3752,7 +3753,7 @@ function salaryPrintHtml(sum){
 }
 
 function syncSalaryMakeupInputs(){
- /* 列印前把畫面上剛改、還沒 blur 的化妝次數先存入，薪水條才不會印舊數字 */
+ /* 列印前把畫面上剛改、還沒 blur 的化妝次數先存入，薪資條才不會印舊數字 */
  var week=currentSalaryWeek(),changed=false;
  document.querySelectorAll('[data-salary-makeup]').forEach(function(el){
   var st=(data.staff||[]).find(function(x){return x.id===el.getAttribute('data-staff-id')});
@@ -3762,7 +3763,7 @@ function syncSalaryMakeupInputs(){
   count=Math.round(count);
   if(salaryMakeupCountOf(st,week)!==count){
    st.weeklyMakeupCounts=st.weeklyMakeupCounts||{};st.weeklyMakeupCounts[week]=count;changed=true;
-   save('staff',st,'薪水表 '+week+' '+st.name+' 化妝 '+count+' 次');
+   save('staff',st,'薪資表 '+week+' '+st.name+' 化妝 '+count+' 次');
   }
  });
  if(changed)updateSalaryTotalsDom();
@@ -3776,7 +3777,7 @@ function payslipHtml(r,sum,opts){
  opts=opts||{};
  return '<div class="payslip">'+(opts.reprint?'<div class="psreprintbar">補印<small>列印時間 '+esc(opts.printTime||'')+'｜金額與原條相同，勿重複付款</small></div>':'')+'<table class="pstable">'+
   '<colgroup><col style="width:7%"><col style="width:6%"><col style="width:8%"><col style="width:10%"><col style="width:11%"><col style="width:6%"><col style="width:10%"><col style="width:10%"><col style="width:7%"><col style="width:11%"><col style="width:7%"><col style="width:7%"></colgroup>'+
-  '<tr><th class="pstitle" rowspan="2">個人<br>薪水條</th><th>編號</th><th>姓名</th><th>經紀公司</th><th>週期</th><th>節數</th><th>薪水（節×'+SALARY_SEG_RATE+'）</th><th>化妝（次×'+SALARY_MAKEUP_RATE+'）</th><th>洗衣費</th><th>實領</th><th>本人簽名</th><th>會計簽名</th></tr>'+
+  '<tr><th class="pstitle" rowspan="2">個人<br>薪資條</th><th>編號</th><th>姓名</th><th>經紀公司</th><th>週期</th><th>節數</th><th>薪水（節×'+SALARY_SEG_RATE+'）</th><th>化妝（次×'+SALARY_MAKEUP_RATE+'）</th><th>洗衣費</th><th>實領</th><th>本人簽名</th><th>會計簽名</th></tr>'+
   '<tr><td><b>'+esc(r.code||'—')+'</b></td><td class="pswrap"><b>'+esc(r.name)+'</b></td><td class="pswrap">'+esc(r.agencyName)+(r.inferred?'<br><small>舊段推算</small>':'')+'</td>'+
   '<td><small>'+esc(period)+'</small></td><td><b>'+r.seg+' 節</b></td>'+
   '<td><b>'+money2(r.salary)+'</b></td>'+
@@ -3805,8 +3806,8 @@ function payslipGroupHtml(g,sum,opts,period){
   '<span class="pssubnet">實領小計 '+money2(g.net)+'</span></div></div>';
  return h;
 }
-/* 出薪水表/薪水條先預覽：照列印版面、照經紀公司分頁，確認按「列印」才真的印；預覽可關閉（✕/關閉/Esc） */
-var _salaryPreviewPrintHtml='',_salaryPreviewPages=[],_salaryPreviewPdfName='薪水表.pdf';
+/* 出薪資表/薪資條先預覽：照列印版面、照經紀公司分頁，確認按「列印」才真的印；預覽可關閉（✕/關閉/Esc） */
+var _salaryPreviewPrintHtml='',_salaryPreviewPages=[],_salaryPreviewPdfName='公關薪資表.pdf';
 function openSalaryPreview(title,printHtml,pages,pdfName){
  _salaryPreviewPrintHtml=printHtml;_salaryPreviewPages=pages||[];_salaryPreviewPdfName=pdfName||(title+'.pdf');
  $('modal').innerHTML='<div class="modal"><div class="box previewbox"><h3>預覽｜'+esc(title)+'（共 '+pages.length+' 頁，照經紀公司分頁）</h3>'+
@@ -3818,14 +3819,14 @@ function openSalaryPreview(title,printHtml,pages,pdfName){
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
 }
 function confirmSalaryPrint(){
- if(mode!=='admin'){toast('只有會計能列印薪水表');return;}
+ if(mode!=='admin'){toast('只有會計能列印薪資表');return;}
  if(!_salaryPreviewPrintHtml)return;
  if(!salaryPrintGuard())return;
  $('printArea').innerHTML=_salaryPreviewPrintHtml; /* 印的就是預覽這一份，數字/時間一致 */
  window.print();
 }
 function printPayslip(el){
- if(mode!=='admin'){toast('只有會計能列印薪水條');return;}
+ if(mode!=='admin'){toast('只有會計能列印薪資條');return;}
  syncSalaryMakeupInputs();
  var sum=salarySummary(currentSalaryWeek());
  var key=el&&el.getAttribute?el.getAttribute('data-payslip-key'):String(el||'');
@@ -3833,20 +3834,20 @@ function printPayslip(el){
  if(!r){toast('找不到這位公關的薪水資料，請重新整理');return;}
  var _opts=payslipPrintOpts();_salaryBleLines=payslipBleLines(r,sum,_opts);
  var html=payslipHtml(r,sum,_opts);
- openSalaryPreview('個人薪水條',html,[{label:r.agencyName+' · '+r.name,html:html}],'薪水條-'+r.name+'-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
+ openSalaryPreview('個人薪資條',html,[{label:r.agencyName+' · '+r.name,html:html}],'公關薪資條-'+r.name+'-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
 }
 function printAllPayslips(){
- if(mode!=='admin'){toast('只有會計能列印薪水條');return;}
+ if(mode!=='admin'){toast('只有會計能列印薪資條');return;}
  syncSalaryMakeupInputs();
  var sum=salarySummary(currentSalaryWeek());
- if(!sum.rows.length){toast('本週尚無公關資料，沒有薪水條可印');return;}
+ if(!sum.rows.length){toast('本週尚無公關資料，沒有薪資條可印');return;}
  var opts=payslipPrintOpts();
  _salaryBleLines=[];sum.groups.forEach(function(g){_salaryBleLines.push(g.agencyName+'（'+g.rows.length+' 人）');g.rows.forEach(function(r){_salaryBleLines=_salaryBleLines.concat(payslipBleLines(r,sum,opts));});_salaryBleLines.push(g.agencyName+' 小計 實領 '+money2(g.net),'','');});
- openSalaryPreview('全部薪水條',payslipsHtml(sum,opts),
-  sum.groups.map(function(g){return{label:g.agencyName+'（'+g.rows.length+' 人）',html:payslipGroupHtml(g,sum,opts)};}),'薪水條-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
+ openSalaryPreview('全部薪資條',payslipsHtml(sum,opts),
+  sum.groups.map(function(g){return{label:g.agencyName+'（'+g.rows.length+' 人）',html:payslipGroupHtml(g,sum,opts)};}),'公關薪資條-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
 }
 function printSalary(){
- if(mode!=='admin'){toast('只有會計能列印薪水表');return;}
+ if(mode!=='admin'){toast('只有會計能列印薪資表');return;}
  syncSalaryMakeupInputs();
  var sum=salarySummary(currentSalaryWeek());
  var pages;
@@ -3858,11 +3859,11 @@ function printSalary(){
    return{label:g.agencyName+'（'+g.rows.length+' 人）',html:'<div class="salaryprint">'+inner+'</div>'};
   });
  }
- _salaryBleLines=['小姐薪水表','週期 '+fmtTwDate(sum.weekStart)+'～'+fmtTwDate(sum.weekEnd),'全部總計 '+sum.total.seg+'節 實領 '+money2(sum.total.net),'----------------'];sum.groups.forEach(function(g){_salaryBleLines.push(g.agencyName+'（'+g.rows.length+' 人）');g.rows.forEach(function(r){_salaryBleLines.push((r.code||'—')+' '+r.name+' '+r.seg+'節 實領 '+money2(r.net));});_salaryBleLines.push(g.agencyName+' 小計 實領 '+money2(g.net),'----------------');});_salaryBleLines.push('會計簽名：＿＿＿＿','','');
- openSalaryPreview('小姐薪水表',salaryPrintHtml(sum),pages,'薪水表-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
+ _salaryBleLines=['公關薪資表','週期 '+fmtTwDate(sum.weekStart)+'～'+fmtTwDate(sum.weekEnd),'全部總計 '+sum.total.seg+'節 實領 '+money2(sum.total.net),'----------------'];sum.groups.forEach(function(g){_salaryBleLines.push(g.agencyName+'（'+g.rows.length+' 人）');g.rows.forEach(function(r){_salaryBleLines.push((r.code||'—')+' '+r.name+' '+r.seg+'節 實領 '+money2(r.net));});_salaryBleLines.push(g.agencyName+' 小計 實領 '+money2(g.net),'----------------');});_salaryBleLines.push('會計簽名：＿＿＿＿','','');
+ openSalaryPreview('公關薪資表',salaryPrintHtml(sum),pages,'公關薪資表-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
 }
 function exportSalaryCsv(){
- if(mode!=='admin'){toast('只有會計能匯出薪水表');return;}
+ if(mode!=='admin'){toast('只有會計能匯出薪資表');return;}
  var sum=salarySummary(currentSalaryWeek());
  var rows=[['週期起日（週一營業日）','週期迄日（週日營業日）','經紀公司','編號','姓名','總節數','一節薪水','薪水','化妝次數','化妝一次','化妝費','洗衣費（一週）','實領']];
  sum.groups.forEach(function(g){
@@ -3873,7 +3874,7 @@ function exportSalaryCsv(){
  var csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
  var a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
- a.download='KTV小姐薪水表-'+sum.weekStart+'_'+sum.weekEnd+'.csv';a.click();
+ a.download='KTV公關薪資表-'+sum.weekStart+'_'+sum.weekEnd+'.csv';a.click();
  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
  toast('已匯出薪水 CSV');
 }
@@ -4316,7 +4317,9 @@ setInterval(function(){if(autoRefreshBlocked())return;load(true);},3000); /* 會
 /* ===== 線上更新（PWA）=====
    每5分鐘與回到前景時抓線上 index 比對 APP_VERSION，有新版跳橫幅；
    操作中（彈窗/輸入/同步中）不強制重載，按更新也會先擋下提示。 */
-var _newVersion=null,_updateDismissedFor=null,_swReg=null;
+var _newVersion=null,_newApkCode=0,_needApk=false,_updateDismissedFor=null,_swReg=null;
+function installedApkCode(){try{return (window.AndroidPrinter&&AndroidPrinter.getVersionCode)?Number(AndroidPrinter.getVersionCode())||0:0;}catch(e){return 0;}}
+window.__updateProgress=function(pct,msg){var b=$('updateBtn');if(b)b.textContent=msg||('下載中 '+pct+'%');var t=$('updateText');if(t&&msg)t.textContent=msg;};
 (function(){var v=$('appVer');if(v)v.textContent='v'+APP_VERSION;})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
@@ -4338,19 +4341,34 @@ function checkForUpdate(){
   var m=html.match(/APP_VERSION\s*=\s*'([^']+)'/);
   if(!m)return;
   var online=m[1];
-  if(online>APP_VERSION){ /* 字串比對：YYYYMMDD-HHMM 字典序=時間序 */
+  var am=html.match(/APK_VERSION_CODE\s*=\s*(\d+)/);
+  _newApkCode=am?Number(am[1]):0;
+  var inst=installedApkCode();
+  _needApk=!!window.AndroidPrinter&&_newApkCode>inst; /* APK內才比原生版號 */
+  if(online>APP_VERSION||_needApk){ /* 字串比對：YYYYMMDD-HHMM 字典序=時間序 */
    _newVersion=online;
-   if(_updateDismissedFor!==online){
-    $('updateText').textContent='有新版 v'+online;
+   var key=online+'/'+_newApkCode;
+   if(_updateDismissedFor!==key){
+    $('updateText').textContent=_needApk?('有新版APP，按更新自動下載安裝'):'有新版 v'+online;
+    var b=$('updateBtn');if(b)b.textContent=_needApk?'下載更新':'點我更新';
     $('updateBanner').classList.add('show');
    }
   }
  }).catch(function(){/* 離線或抓不到就下次再查，不打擾操作 */});
 }
-function dismissUpdate(){_updateDismissedFor=_newVersion;$('updateBanner').classList.remove('show');}
+function dismissUpdate(){_updateDismissedFor=(_newVersion||'')+'/'+_newApkCode;$('updateBanner').classList.remove('show');}
 function applyUpdate(){
  var busy=updateBusyReason();
  if(busy){toast('⚠ '+busy+'，先完成手邊操作再更新');return;}
+ if(_needApk){ /* APK新版：一鍵下載後跳安裝確認（Android規定安裝要本人按確認） */
+  var apkUrl=new URL('ktv-pos.apk?v='+encodeURIComponent(_newVersion||Date.now()),location.href).href;
+  if(window.AndroidPrinter&&AndroidPrinter.downloadAndInstall){
+   var b=$('updateBtn');if(b){b.disabled=true;b.textContent='下載中 0%';}
+   toast('正在下載新版APP…');
+   if(!AndroidPrinter.downloadAndInstall(apkUrl)){if(b){b.disabled=false;b.textContent='下載更新';}toast('⚠ 下載啟動失敗，請再按一次');}
+  }else location.href=apkUrl; /* 舊APK沒有更新器：直接下載檔案，手動安裝這一次 */
+  return;
+ }
  var go=function(){location.replace(location.pathname+'?v='+encodeURIComponent(_newVersion||Date.now()));};
  if(window.caches&&caches.keys){
   caches.keys().then(function(keys){return Promise.all(keys.map(function(k){return caches.delete(k);}));})
