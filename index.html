@@ -115,21 +115,22 @@ td.r,th.r{text-align:right}
 .staffrow:hover{border-color:#c3d4ea;box-shadow:0 3px 10px rgba(23,52,92,.06)}
 .staffrow b{font-size:17px;min-width:56px}
 .staffrow select{width:118px;flex:none}
-/* 公關一格一格：手機2欄、平板3欄、電腦4欄 */
-.staffgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:700px){.staffgrid{grid-template-columns:repeat(3,1fr);gap:12px}}
-@media(min-width:1024px){.staffgrid{grid-template-columns:repeat(4,1fr)}}
-.staffcard{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line2);
- border-radius:var(--r-btn);padding:12px;min-width:0;transition:border-color .15s,box-shadow .15s}
+/* 公關一格一格（小格加密）：手機3欄、平板4-5欄、電腦6欄 */
+.staffgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media(min-width:700px){.staffgrid{grid-template-columns:repeat(4,1fr);gap:8px}}
+@media(min-width:900px){.staffgrid{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:1200px){.staffgrid{grid-template-columns:repeat(6,1fr)}}
+.staffcard{display:flex;flex-direction:column;gap:5px;background:var(--surface);border:1px solid var(--line2);
+ border-radius:var(--r-btn);padding:8px;min-width:0;transition:border-color .15s,box-shadow .15s}
 .staffcard:hover{border-color:#c3d4ea;box-shadow:0 3px 10px rgba(23,52,92,.06)}
-.staffcard .sc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.staffcard .sc-name{font-size:22px;font-weight:900;line-height:1.15;word-break:break-all}
-.staffcard .sc-note{font-size:14px;color:var(--muted);line-height:1.4}
-.staffcard select{width:100%;min-height:48px}
-.staffcard button{width:100%;min-height:48px}
-.staffcard .sc-sub{display:flex;gap:6px;flex-wrap:wrap}
-.staffcard .sc-sub button{flex:1;width:auto;min-height:44px;padding:6px 4px}
-.staffcard .segtime{font-size:15px;line-height:1.5;word-break:break-word}
+.staffcard .sc-head{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.staffcard .sc-name{font-size:17px;font-weight:900;line-height:1.15;word-break:break-all}
+.staffcard .sc-note{font-size:12px;color:var(--muted);line-height:1.35}
+.staffcard select{width:100%;min-height:40px}
+.staffcard button{width:100%;min-height:40px}
+.staffcard .sc-sub{display:flex;gap:4px;flex-wrap:wrap}
+.staffcard .sc-sub button{flex:1;width:auto;min-height:40px;padding:4px 2px}
+.staffcard .segtime{font-size:13px;line-height:1.4;word-break:break-word}
 .staffcard.seg-done{opacity:.72}
 .overlay{position:fixed;inset:0;background:var(--bg);z-index:30;overflow:auto;padding:16px}
 .overlay>*{max-width:1600px;margin-left:auto;margin-right:auto}
