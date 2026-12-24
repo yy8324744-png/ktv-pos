@@ -539,6 +539,7 @@ button.settlebtn{background:#174ea8;border-color:#174ea8;color:#fff;font-weight:
 td.r,.amt,.reportstat .v,.daystrip b{font-variant-numeric:tabular-nums}
 @media(max-width:699px){.room .amtline{font-size:20px}.room .mgr{font-size:17px}.quickbar button{flex:1 1 42%;min-height:56px;font-size:17px}.quickbar .qamt{flex:1 1 100%}.acctstrip .stat{font-size:15px;padding:7px 11px}}
 @media(min-width:700px) and (max-width:1023px){.room{min-height:168px}.quickbar button{min-height:60px}}
+.quickadd{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.quickadd label{flex:1 1 130px}.quickadd button{min-height:52px}.codepill{display:inline-block;background:var(--blue-soft,#e3edfd);color:var(--blue-d);border-radius:8px;padding:2px 8px;font-weight:900;font-variant-numeric:tabular-nums}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill">會計已登入</span><span class="pill" id="syncPill" onclick="flushSync(true)" title="點一下立即同步" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="refreshBtn" onclick="manualRefresh()">重新整理</button><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -888,7 +889,7 @@ function renderRooms(){
  var strip='<div class="acctstrip"><span class="stat">使用中 <b>'+openOrders.length+'</b> 間 · 進行中 <b>'+money2(openOrders.reduce(function(a,o){return a+totals(o).cash},0))+'</b></span>'
   +(unsettled.length?'<button onclick="adminTab=\'orders\';orderStatus=\'unsettled\';orderRange=\'all\';orderLimit=50;render()">未消帳 '+unsettled.length+' 筆 · '+money2(unsettled.reduce(function(a,o){return a+totals(o).cash},0))+'</button>':'<span class="stat">未消帳 <b>0</b> 筆</span>')
   +(hs.total?'<button class="'+(hs.overdue?'overdue':hs.soon?'warn':'')+'" onclick="adminTab=\'orders\';orderStatus=\'hold\';orderRange=\'all\';orderLimit=50;render()">掛單 '+hs.total+' 筆'+(hs.overdue?' · 逾期 '+hs.overdue:hs.soon?' · 快到期 '+hs.soon:'')+'</button>':'')
-  +'<button onclick="adminTab=\'report\';render()">日帳對帳</button></div>';
+  +'<button class="primary" onclick="quickAddStaff()">＋ 快速編號新增公關</button><button onclick="adminTab=\'report\';render()">日帳對帳</button></div>';
  var html=strip+'<div class="rooms">'+list.map(function(r){
   var o=activeOrder(r.id),st=roomStatus(r);
   var holdOrder=o&&o.hold?o:data.orders.find(function(x){return (x.roomId===r.id||x.roomNum===r.num)&&x.hold});
@@ -1138,7 +1139,7 @@ function renderRoom(keepScroll){
   html+='<div class="card"><h3>已點餐點</h3>'+(o.items.length?'<table>'+sortedItems(o.items).map(function(i){
     return '<tr><td>'+esc(itemName(i))+'</td><td class="r">×'+i.qty+'</td><td class="r">'+compHtml(i)+'</td></tr>'}).join('')+
     '</table><p class="r" style="text-align:right">小計 '+money(t.itemSum)+'</p>':'<p class="muted">還沒點餐</p>')+'</div>';
-  html+='<div class="card"><h3>公關目前時間</h3>'+(o.segments.length?o.segments.map(function(s){
+  html+='<div class="card"><div class="row"><h3 class="grow">公關目前時間</h3>'+(op?'<button class="primary" onclick="quickAddStaff(\''+r.id+'\')">＋ 快速編號新增公關</button>':'')+'</div>'+(o.segments.length?o.segments.map(function(s){
     var segN=s.end?s.seg:segCalc(s.type,s.start,now).seg;
     return '<div class="staffrow segrow"><b>'+esc(s.name)+'</b><span class="pill">'+s.type+'</span>'+
      '<span class="segtime">'+segText(s,now)+segWarnHtml(s,now)+'</span>'+
@@ -1153,7 +1154,7 @@ function renderRoom(keepScroll){
   html+=nextBtn('staff','下一步：公關');
  }else if(roomTab==='staff'){
   var eligible=data.staff.filter(function(x){return x.active&&x.status!=='下班'&&x.status!=='外出'&&!x.currentRoomId});
-  html+='<div class="card"><h3>公關進包廂</h3>'+(eligible.length?'':'<p class="muted">尚無上班公關，先在下方把公關設為上班，再進包廂。</p>')+staffPickerHtml(r.id)+'</div>';
+  html+='<div class="card"><div class="row"><h3 class="grow">公關進包廂</h3><button class="primary" onclick="quickAddStaff(\''+r.id+'\')">＋ 快速編號新增公關</button></div>'+(eligible.length?'':'<p class="muted">尚無上班公關，先在下方把公關設為上班，再進包廂。</p>')+staffPickerHtml(r.id)+'</div>';
   if(o.segments.length){
    html+='<div class="card"><h3>已進包廂</h3>'+o.segments.map(function(s){
     return '<div class="staffrow segrow"><b>'+esc(s.name)+'</b><span class="pill">'+s.type+'</span>'+
@@ -1196,7 +1197,7 @@ function staffPickerHtml(roomId){
   var room=s.currentRoomId?data.rooms.find(function(r){return r.id===s.currentRoomId}):null;
   var reason=inThis?'已在這間包廂，不可重複進':inOther?'已在 '+(room?room.num:'其他')+' 包廂，不可重複進':
     s.status==='下班'?'下班中，不能進包廂':s.status==='外出'?'外出中，不能進包廂':'';
-  return '<div class="staffrow"><b>'+esc(s.name)+'</b><span class="pill stxt-'+esc(s.status)+'">'+esc(s.status)+(room?'（'+room.num+'）':'')+'</span>'+
+  return '<div class="staffrow">'+(s.code?'<span class="codepill">'+esc(s.code)+'</span>':'')+'<b>'+esc(s.name)+'</b>'+(s.agencyId?'<span>'+esc(agencyName(s.agencyId))+'</span>':'')+'<span class="pill stxt-'+esc(s.status)+'">'+esc(s.status)+(room?'（'+room.num+'）':'')+'</span>'+
    (reason?'<span class="muted">'+reason+'</span>':'')+
    '<select id="type-'+s.id+'" style="width:110px" onchange="rememberStaffType(\''+s.id+'\',this.value)" '+(reason?'disabled':'')+'>'+typeOptions(s.id)+'</select>'+
    (reason?'<button class="lookdisabled" onclick="toast(\''+reason+'\')">進包廂</button>'
@@ -2005,7 +2006,7 @@ function changePin(which){
  };
 }
 var FIELDS={
- staff:[['name','姓名','text',1],['phone','電話','tel'],['agencyId','經紀公司','agency'],['agent','經紀人','text'],['hourlyRate','一小時報價（幹部報單）','number'],['segRate','每節金額（一小時÷6）','number'],['hire','到職日','date'],['lastWorkDate','最後上班日','date'],['status','狀態','staffstatus'],['note','備註','text']],
+ staff:[['code','快速編號','text'],['name','姓名','text',1],['phone','電話','tel'],['agencyId','經紀公司','agency'],['agent','經紀人','text'],['hourlyRate','一小時報價（幹部報單）','number'],['segRate','每節金額（一小時÷6）','number'],['hire','到職日','date'],['lastWorkDate','最後上班日','date'],['status','狀態','staffstatus'],['note','備註','text']],
  managers:[['name','姓名','text',1],['phone','電話','tel'],['agencyId','所屬經紀公司','agency'],['title','職稱','text'],['hire','到職日','date'],['note','備註','text']],
  agencies:[['name','公司名稱','text',1],['contact','聯絡人','text'],['phone','電話','tel'],['note','備註','text']],
  products:[['name','品名','text',1],['price','售價','number',1],['cat','分類','cat'],['cost','成本','number']]
@@ -2046,16 +2047,67 @@ function agencyChangeCheck(orig,x,consent,today){
  return{ok:true,changed:true,lastWorkDate:last,eligibleDate:dateOnlyStr(can)};
 }
 function managerBoundOrders(x){return (data.orders||[]).filter(function(o){return o.managerId?o.managerId===x.id:o.managerName===x.name})}
+
+function normStaffCode(v){return String(v==null?'':v).trim().toUpperCase()}
+function staffByCode(code,excludeId){var c=normStaffCode(code);if(!c)return null;return (data.staff||[]).find(function(m){return m.id!==excludeId&&normStaffCode(m.code)===c})||null}
+/* 一個公關只能一間經紀公司：agencyId 必須是單一字串，陣列/逗號多綁一律擋 */
+function singleAgencyError(x){
+ if(!x)return '資料錯誤';
+ if(Array.isArray(x.agencyId)||Array.isArray(x.agencyIds))return '一個公關只能綁一間經紀公司，請只選一間';
+ var a=x.agencyId==null?'':String(x.agencyId).trim();
+ if(a.indexOf(',')>=0||a.indexOf('、')>=0||a.indexOf('/')>=0)return '一個公關只能綁一間經紀公司，請只選一間';
+ if(a&&!(data.agencies||[]).some(function(g){return g.id===a}))return '經紀公司不存在，請重新選擇一間';
+ return '';
+}
+function validateStaffCodeAgency(x,excludeId,requireCode){
+ x.code=normStaffCode(x.code);
+ if(requireCode&&!x.code)return '請輸入快速編號';
+ if(x.code&&!/^[A-Z0-9_-]+$/.test(x.code))return '快速編號只能用英文字母、數字、-、_';
+ var dup=x.code?staffByCode(x.code,excludeId):null;
+ if(dup)return '快速編號 '+x.code+' 已被「'+dup.name+'」使用，不可重複';
+ return singleAgencyError(x);
+}
+function quickAddStaff(roomId){
+ if(mode!=='admin'){toast('只有會計能新增公關');return;}
+ var agencies=(data.agencies||[]).filter(function(a){return a.active!==false});
+ $('modal').innerHTML='<div class="modal"><div class="box editbox"><h3>快速編號新增公關</h3>'+
+ '<p class="muted">輸入快速編號＋姓名，只選一間經紀公司。編號不可重複，一個公關只能一間經紀公司。</p>'+
+ '<div class="editgrid"><label>快速編號 <span class="req">*</span><input id="q-code" type="text" autocomplete="off" placeholder="例如 A01" style="text-transform:uppercase"></label>'+
+ '<label>姓名 <span class="req">*</span><input id="q-name" type="text" autocomplete="off" placeholder="公關姓名"></label>'+
+ '<label>經紀公司（只能一間）<select id="q-agencyId"><option value="">（無）</option>'+agencies.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>'}).join('')+'</select></label>'+
+ '<label>一小時報價<input id="q-hourly" type="number" inputmode="numeric" min="0" value="2100"></label></div>'+
+ '<p class="muted" id="q-hint"></p><p class="formerr" id="q-err"></p>'+
+ '<div class="row" style="margin-top:12px"><button class="primary grow" id="q-save">新增公關</button><button onclick="closeModal()">取消</button></div></div></div>';
+ setModalKeys(function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){$('q-save').click();return true;}if(e.key==='Escape'){closeModal();return true;}return false;});
+ var codeEl=$('q-code');codeEl.focus();
+ codeEl.addEventListener('input',function(){var dup=staffByCode(codeEl.value);$('q-hint').textContent=dup?('⚠ 編號已被「'+dup.name+'」使用（'+agencyName(dup.agencyId)+'），不可重複新增'):'';});
+ $('q-save').onclick=function(){
+  var x={id:uid('s'),code:normStaffCode(codeEl.value),name:$('q-name').value.trim(),agencyId:$('q-agencyId').value,
+   hourlyRate:Number($('q-hourly').value),active:true,status:'上班',currentRoomId:''};
+  var err=validateStaffCodeAgency(x,null,true);
+  if(!err&&!x.name)err='姓名必填';
+  if(!err&&(data.staff||[]).some(function(m){return (m.name||'').trim()===x.name}))err='已有同名公關，請換名稱或編輯原本那位';
+  if(!err&&(!isFinite(x.hourlyRate)||x.hourlyRate<=0||Math.round(x.hourlyRate)!==x.hourlyRate))err='一小時報價要是大於0的整數';
+  if(err){$('q-err').textContent=err;return;}
+  x.segRate=segFromHourly(x.hourlyRate);x.hourlyRate=hourlyFromSeg(x.segRate);
+  data.staff.push(x);
+  var btn=$('q-save');btn.disabled=true;btn.textContent='儲存中…';
+  save('staff',x,'快速編號新增公關 '+x.code+' '+x.name+'（'+agencyName(x.agencyId)+'）').then(function(){
+   closeModal();if(roomId&&currentRoom){roomTab='staff';renderRoom(false);}else render();
+   toast('已新增公關 '+x.code+' '+x.name+'，已設上班');
+  }).catch(function(){btn.disabled=false;btn.textContent='新增公關';$('q-err').textContent='儲存失敗，請再試';});
+ };
+}
 function crudHtml(col){
  if(col==='products')ensureFixedProducts(true);
  var html='<div class="card"><div class="row"><h3 class="grow">'+({staff:'公關人事',managers:'幹部人事',agencies:'經紀公司',products:'菜品'})[col]+'</h3>'+
-  '<button class="primary" onclick="editRecord(\''+col+'\',\'\')">'+({staff:'＋ 新增公關',managers:'＋ 新增幹部',agencies:'＋ 新增經紀公司',products:'＋ 新增菜品'})[col]+'</button></div>'+(col==='managers'?'<p class="muted">新增後，單據搜尋幹部、報表幹部業績就能用這位幹部。</p>':'')+(col==='staff'?'<p class="muted">換經紀公司規則：需原公司同意；未同意者，離最後一次上班超過半年才可換。</p>':'')+(col==='agencies'?'<p class="muted">新增後，公關與幹部表單的經紀公司下拉就能選這間。</p>':'')+(col==='products'?'<p class="muted">固定品項開單自動帶入結帳單與幹部單最上面：小費 $1,000／桌面 $500／包廂 $1,500／麥克風套 $100／水 $300，合計 $3,400。</p>':'');
+  '<button class="primary" onclick="editRecord(\''+col+'\',\'\')">'+({staff:'＋ 新增公關',managers:'＋ 新增幹部',agencies:'＋ 新增經紀公司',products:'＋ 新增菜品'})[col]+'</button></div>'+(col==='managers'?'<p class="muted">新增後，單據搜尋幹部、報表幹部業績就能用這位幹部。</p>':'')+(col==='staff'?'<p class="muted">一個公關只能綁一間經紀公司。換經紀公司規則：需原公司同意；未同意者，離最後一次上班超過半年才可換。快速編號不可重複。</p><div class="row" style="margin:8px 0"><button class="primary" onclick="quickAddStaff()">＋ 快速編號新增公關</button></div>':'')+(col==='agencies'?'<p class="muted">新增後，公關與幹部表單的經紀公司下拉就能選這間。</p>':'')+(col==='products'?'<p class="muted">固定品項開單自動帶入結帳單與幹部單最上面：小費 $1,000／桌面 $500／包廂 $1,500／麥克風套 $100／水 $300，合計 $3,400。</p>':'');
  if(col==='staff'||col==='managers'){
   html+='<div class="chips"><button class="'+(!agencyFilter?'on':'')+'" onclick="agencyFilter=\'\';render()">全部經紀公司</button>'+
    data.agencies.filter(function(a){return a.active!==false}).map(function(a){return '<button class="'+(agencyFilter===a.id?'on':'')+'" onclick="agencyFilter=\''+a.id+'\';render()">'+esc(a.name)+'</button>'}).join('')+'</div>';
  }
  html+='<label>搜尋名稱／電話<input data-psearch value="'+esc(peopleSearch)+'" placeholder="打字即時篩選" oninput="peopleSearch=this.value;scheduleSearchRender(\'people\',this)" oncompositionstart="this._composing=true" oncompositionend="this._composing=false;peopleSearch=this.value;scheduleSearchRender(\'people\',this)"></label>';
- var pq=peopleSearch.toLowerCase();var list=data[col].filter(function(x){return (!((col==='staff'||col==='managers')&&agencyFilter)||x.agencyId===agencyFilter)&&(!pq||(x.name||'').toLowerCase().indexOf(pq)>=0||(x.phone||'').indexOf(pq)>=0||(x.contact||'').toLowerCase().indexOf(pq)>=0||agencyName(x.agencyId).toLowerCase().indexOf(pq)>=0||(x.agent||'').toLowerCase().indexOf(pq)>=0)});
+ var pq=peopleSearch.toLowerCase();var list=data[col].filter(function(x){return (!((col==='staff'||col==='managers')&&agencyFilter)||x.agencyId===agencyFilter)&&(!pq||(x.code||'').toLowerCase().indexOf(pq)>=0||(x.name||'').toLowerCase().indexOf(pq)>=0||(x.phone||'').indexOf(pq)>=0||(x.contact||'').toLowerCase().indexOf(pq)>=0||agencyName(x.agencyId).toLowerCase().indexOf(pq)>=0||(x.agent||'').toLowerCase().indexOf(pq)>=0)});
  if(!list.length)return html+'<div class="emptybox">'+((peopleSearch||agencyFilter)?'搜尋無結果，請換關鍵字或清除篩選':(col==='agencies'?'尚無經紀公司，點上方「＋ 新增經紀公司」新增':col==='managers'?'尚無幹部，點上方「＋ 新增幹部」新增':col==='staff'?'尚無公關，點上方「＋ 新增公關」新增':'尚無資料'))+'</div></div>';
  if(col==='products'){
   list=list.slice().sort(function(a,b){var ai=FIXED_ITEMS.findIndex(function(d){return d.key===a.fixedKey}),bi=FIXED_ITEMS.findIndex(function(d){return d.key===b.fixedKey});if(ai>=0||bi>=0)return (ai<0?99:ai)-(bi<0?99:bi);return 0;});
@@ -2070,7 +2122,7 @@ function crudHtml(col){
  html+=list.map(function(x){
   var ag=x.agencyId?data.agencies.find(function(a){return a.id===x.agencyId}):null;
   var bound=col==='agencies'?data.staff.concat(data.managers).filter(function(y){return y.agencyId===x.id}).length:0;
-  return '<div class="staffrow"><b>'+esc(x.name)+'</b><span>'+esc(x.phone||'')+'</span>'+
+  return '<div class="staffrow">'+(col==='staff'&&x.code?'<span class="codepill">'+esc(x.code)+'</span>':'')+'<b>'+esc(x.name)+'</b><span>'+esc(x.phone||'')+'</span>'+
    (col==='agencies'?'<span>'+esc(x.contact?('聯絡人 '+x.contact):'')+'</span><span>綁定 '+bound+' 人</span>'+(x.note?'<span>'+esc(x.note)+'</span>':''):'')+
    (ag?'<span>'+esc(ag.name)+'</span>':'')+(col==='managers'&&x.title?'<span>'+esc(x.title)+'</span>':'')+(col==='staff'?'<span>'+money(segHourly(x))+'/小時（一節 '+money(segRate(x))+'）</span><span>最後上班 '+(staffLastWorkDate(x)?fmtTwDate(staffLastWorkDate(x)):'未填')+'</span>'+((x.agencyHistory&&x.agencyHistory.length)?'<span class="agencyhist">換經紀紀錄 '+x.agencyHistory.length+' 筆</span>':''):'')+(col==='products'?'<span>'+money(x.price)+'／'+esc(x.cat)+'</span>':'')+
    '<span>'+(x.active===false?'已停用':'啟用')+'</span>'+
@@ -2127,6 +2179,7 @@ function editRecord(col,id){
   if(!x.name){$('recErr').textContent=({staff:'姓名必填',managers:'姓名必填',agencies:'公司名稱必填',products:'品名必填'})[col]||'名稱必填';$('f-name').focus();return;}
   if(col==='agencies'&&data.agencies.some(function(a){return a.id!==x.id&&(a.name||'').trim()===x.name})){$('recErr').textContent='已有同名經紀公司，請換名稱或編輯原本那間';$('f-name').focus();return;}
   if(col==='staff'&&data.staff.some(function(m){return m.id!==x.id&&(m.name||'').trim()===x.name})){$('recErr').textContent='已有同名公關，請換名稱或編輯原本那位（避免報表混淆）';$('f-name').focus();return;}
+  if(col==='staff'){var _se=validateStaffCodeAgency(x,x.id,false);if(_se){$('recErr').textContent=_se;var _ce=$('f-code');if(_ce)_ce.focus();return;}delete x.agencyIds;}
   if(col==='managers'&&data.managers.some(function(m){return m.id!==x.id&&(m.name||'').trim()===x.name})){$('recErr').textContent='已有同名幹部，請換名稱或編輯原本那位';$('f-name').focus();return;}
   var saveLog='';
   if(col==='staff'&&id&&orig&&orig.agencyId&&x.agencyId!==orig.agencyId){
