@@ -661,6 +661,7 @@ main{padding:10px 12px}
 .room .amtline small{display:none}
 .room .meta{font-size:11.5px;line-height:1.35;min-height:0;overflow:hidden}
 .room .meta .prnames{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .meta .dupwarn{display:block;font-size:11px;font-weight:800;color:var(--red,#c0392b)}
 .room .holdmark{font-size:11px;padding:1px 7px;margin-top:2px}
 .skel{grid-template-columns:repeat(4,1fr);gap:6px}
 .skel div{min-height:82px;border-radius:12px}
@@ -702,9 +703,79 @@ main{padding:10px 12px}
  .room .st,.vroom .vst{font-size:10.5px;padding:1px 6px}
  #authPill{display:none!important}#lastUpd{font-size:11px;padding:2px 7px}
 }
+/* 手機包廂再縮一級：5欄x4列，卡高64-72px */
+@media(max-width:699px){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr)!important;gap:4px}
+ .room,.vroom{min-height:66px!important;padding:4px 5px 4px 9px!important;border-radius:9px}
+ .skel div{min-height:66px}
+ .room .num,.vroom .vnum{font-size:20px!important}
+ .room .mgr,.vroom .vmgr{font-size:11px;min-height:13px}
+ .room .st,.vroom .vst{font-size:9.5px;padding:0 4px}
+ .room .meta,.vroom .vmeta{font-size:10.5px;line-height:1.25}
+ .room .amtline{font-size:12px}
+ .room .roomextra{display:none}
+ .vroom .vstaff{font-size:11px;max-height:28px}
+ main{padding:6px}
+}
+
+/* 全面瘦身：手機為主，只留現場需要的（功能入口保留、縮小合併） */
+header{padding:4px 8px 2px}
+.clockrow{gap:4px 8px;flex-wrap:nowrap}
+.clock{font-size:24px!important}
+.biz{font-size:11px;white-space:nowrap}
+#syncPill,#lastUpd,#authPill{background:none;border:none;padding:0;font-size:11px;font-weight:600;color:var(--muted)}
+#syncPill::before,#lastUpd::before,#authPill::before{display:none}
+#logoutBtn{min-height:32px!important;padding:2px 10px;font-size:13px;border-radius:8px}
+.hintbar{display:none!important}
+.modewrap{padding:2px 8px 4px}
+.mainnav{gap:4px;padding:3px}
+.mainnav button{min-height:36px!important;padding:2px 4px;border-radius:10px}
+.mainnav button b{font-size:15px!important}
+.subnav{margin-top:3px;gap:4px}
+.subnav button{min-height:34px!important;font-size:14px;padding:2px 4px;border-radius:10px}
+main{padding:6px 8px}
+.acctstrip{margin:0 0 6px;gap:5px}
+.acctstrip .stat{padding:4px 9px;font-size:13px;border-radius:9px}
+.acctstrip .stat b{font-size:14px}
+.acctstrip button{min-height:32px;padding:3px 10px;font-size:13px;border-radius:9px}
+.card{padding:12px;margin-bottom:8px;border-radius:14px}
+.card p.muted{padding:6px 4px}
+h2{font-size:20px;margin:2px 0 8px}
+h3{font-size:16px;margin:0 0 6px}
+.emptytitle{font-size:20px;margin:2px 0 8px}
+.overlay{padding:8px}
+.roomhead{padding:2px 0 6px}
+.roomtitlerow{gap:6px;flex-wrap:nowrap;align-items:center}
+.roomtitlerow .big{font-size:20px;white-space:nowrap}
+.roomtitlerow .pill{font-size:12px;padding:2px 8px;white-space:nowrap}
+.roomtitlerow .st{font-size:12px;padding:2px 8px}
+.backbtn{min-height:36px;padding:4px 12px;font-size:14px}
+.roomtabs{gap:5px;margin-top:6px}
+.roomtabs button{min-height:40px;font-size:15px;padding:4px 2px;border-radius:10px}
+.quickbar{padding:6px;margin:6px 0 8px;border-radius:12px;gap:6px}
+.quickbar .qamt b{font-size:22px}
+.quickbar button{min-height:48px;font-size:16px}
+.tabnext{margin-top:8px}
+.tabnext button{min-height:44px;font-size:16px}
+.viewerbar{gap:5px;margin:2px 0 6px;font-size:13px}
+.viewerbar .vstat{padding:3px 10px}
+.viewerbar .vstat b{font-size:15px}
+.loginbtns{gap:8px;margin-top:8px}
+.loginbtns button{min-height:56px;font-size:19px}
+.rangechips{gap:5px;margin:0 0 8px}
+.rangechips button{min-height:38px;padding:4px 12px;font-size:14px}
+@media(min-width:700px){.clock{font-size:28px!important}.mainnav button{min-height:42px!important}.mainnav button b{font-size:17px!important}.roomtabs button{min-height:46px}}
+/* 狀態小字完整顯示：房號下方靠左，不被卡片右邊切掉 */
+.room .numrow,.vroom .vtop{flex-wrap:wrap}
+.room .st,.vroom .vst{flex:none;white-space:nowrap}
+@media(max-width:699px){
+ .room .numrow,.vroom .vtop{flex-direction:column;align-items:flex-start;gap:2px}
+ .room .st,.vroom .vst{font-size:10px;padding:1px 6px;gap:3px}
+ .room .st::before{width:5px;height:5px}
+}
 </style></head><body class="locked">
 <header>
- <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill">會計已登入</span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="refreshBtn" onclick="manualRefresh()">重新整理</button><button id="logoutBtn" onclick="lock()">登出</button></div>
+ <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="logoutBtn" onclick="lock()">登出</button></div>
 </header>
 <div class="modewrap"><div class="mainnav" id="mainnav"></div><div class="subnav" id="subnav"></div></div>
 <div class="hintbar" id="hintbar"></div>
@@ -795,7 +866,7 @@ function bizDate(d){var p=twParts(d),u=new Date(Date.UTC(p.year,p.month-1,p.day-
 var _tickMin='';
 function tick(){var d=new Date(),p=twParts(d),mk=p.year+'-'+p.month+'-'+p.day+'-'+p.hour+'-'+p.minute;
  if(mk!==_tickMin){_tickMin=mk;$('clock').innerHTML=pad2(p.hour)+':'+pad2(p.minute)+'<span class="bracket">('+notation(d)+')</span>';
- $('biz').innerHTML=p.year+'/'+p.month+'/'+p.day+' · 營業日 '+fmtTwDate(bizDate(d))+'（到隔天07:00）<br>括號內為節數時間，10分鐘=0.1';}
+ $('biz').innerHTML='營業日 '+fmtTwDate(bizDate(d));}
  if(canOperate()&&Date.now()-lastAct>15*60000)lock();}
 setInterval(tick,1000);tick();
 ['click','keydown','input','touchstart'].forEach(function(ev){document.addEventListener(ev,function(){lastAct=Date.now()},{passive:true})});
@@ -1116,19 +1187,20 @@ function save(col,item,log){
  _saveBusy++;
  return api({action:'save',collection:col,item:item,log:log}).then(function(r){_saveBusy=Math.max(0,_saveBusy-1);return r;},function(e){_saveBusy=Math.max(0,_saveBusy-1);throw e;});
 }
-var lastLoadAt=null,_adminOnline=true,_loadBusy=false;
+var lastLoadAt=null,_adminOnline=true,_loadBusy=false,_viewerBusy=false;
 function updateLastUpd(){var lu=$('lastUpd');if(!lu)return;var t=lastLoadAt?new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false}):'--:--:--';
- lu.textContent=_adminOnline?('最後更新 '+t+'（每5秒）'):('⚠ 連線中斷，最後更新 '+t);
+ lu.textContent=_adminOnline?('更新 '+t):('⚠ 連線中斷 '+t);
  lu.style.background=_adminOnline?'':'#fde8ec';lu.style.color=_adminOnline?'':'#8f1228';}
 function manualRefresh(){if(!token){toast('請先登入');return;}toast('更新中…');load();}
 function loadViewer(){
- var seq=++_loadSeq;
- return rawApi({action:'getState'}).then(function(r){
+ var seq=++_loadSeq;_viewerBusy=true;
+ var _vp=rawApi({action:'getState'}).then(function(r){
   if(seq!==_loadSeq||mode!=='viewer')return;
   if(r.expired||r.role!=='viewer'){lock(true);toast('登入已過期，請重新登入');return;}
   if(!r.ok||!r.data||!Array.isArray(r.data.rooms)){viewerOnline=false;render();return;}
   viewData=r.data;viewerOnline=true;viewerLastAt=Date.now();render();
  }).catch(function(){if(seq!==_loadSeq||mode!=='viewer')return;viewerOnline=false;render();}); /* 斷網保留最後畫面 */
+ _vp.then(function(){_viewerBusy=false;},function(){_viewerBusy=false;});return _vp;
 }
 function mergeLite(lite){
  /* 第二段已補齊後，定期更新只合併第一段資料，舊單/logs 保留不被洗掉 */
@@ -1193,7 +1265,7 @@ function switchSection(v){
  toast('會計版：包廂、報表、後台、改密碼');
 }
 function loginCardHtml(){
- return '<div class="card logincard"><h2>登入</h2><p class="muted">會計可操作；看台只能看空台／包廂、幹部與公關，不能改</p><div class="loginbtns">'
+ return '<div class="card logincard"><h2>登入</h2><div class="loginbtns">'
  +'<button class="primary" onclick="pinPad(\'admin\')">會計登入</button>'
  +'<button onclick="pinPad(\'viewer\')">看台登入（只能看）</button></div></div>';
 }
@@ -1201,10 +1273,8 @@ function renderViewer(){
  var rooms=(viewData&&viewData.rooms)||[];
  var busy=rooms.filter(function(r){return r.status==='使用中'}).length;
  var upd=viewerLastAt?new Date(viewerLastAt).toLocaleTimeString('zh-TW',{hour12:false}):'--:--:--';
- var html='<div class="viewerbar"><span class="vstat">空台 <b>'+(rooms.length-busy)+'</b> 間</span>'
-  +'<span class="vstat">使用中 <b>'+busy+'</b> 間</span>'
-  +'<span class="vstat '+(viewerOnline?'von':'voff')+'">'+(viewerOnline?'連線正常':'⚠ 連線中斷，顯示最後畫面')+'</span>'
-  +'<span class="vstat">最後更新 '+upd+'（每5秒自動更新）</span></div>'
+ var html='<div class="viewerbar"><span class="vstat">空台 <b>'+(rooms.length-busy)+'</b> · 使用中 <b>'+busy+'</b></span>'
+  +'<span class="vstat '+(viewerOnline?'von':'voff')+'">'+(viewerOnline?'更新 '+upd:'⚠ 連線中斷 '+upd)+'</span></div>'
   +'<div class="viewerwall">'+rooms.map(function(r){
    var isBusy=r.status==='使用中';
    var elapsed=isBusy&&r.openedAt?Math.max(0,Math.floor((Date.now()-r.openedAt)/60000)):0;
@@ -1219,7 +1289,7 @@ function renderViewer(){
 }
 function render(){
  document.body.className=mode==='admin'?'admin':mode==='viewer'?'viewer':'locked';
- var ap=$('authPill');if(ap){ap.textContent=_verifying?'驗證中…':mode==='viewer'?'看台已登入（只能看）':'會計已登入';ap.style.display=(mode==='admin'||mode==='viewer')?'':'none';}
+ var ap=$('authPill');if(ap){ap.textContent=_verifying?'驗證中…':'';ap.style.display=_verifying?'':'none';}
  var sp=$('syncPill');if(sp)sp.style.display=mode==='viewer'?'none':'';
  if(mode==='viewer'){setHtml($('mainnav'),'');setHtml($('subnav'),'');$('hintbar').textContent='';renderViewer();return;}
  setTimeout(function(){var m=$('main');if(m&&mode==='admin'&&!_fullReady&&(adminTab==='report'||adminTab==='orders')&&!document.getElementById('fullLoadingBanner')){
@@ -1237,7 +1307,7 @@ function render(){
    return '<button class="'+(adminTab===t[0]?'on':'')+'" onclick="adminTab=\''+t[0]+'\';render()">'+t[1]+'</button>'}).join('');
  }
  setHtml($('subnav'),sub);
- $('hintbar').textContent=mode==='admin'?'會計：Alt+1～4切換，/搜尋單據；包廂內 Alt+Enter現金結帳、Alt+H掛單、Alt+S消帳、Esc返回':'';
+ $('hintbar').textContent='';
  if(mode!=='admin'){
   setHtml($('main'),loginCardHtml());
   return;
@@ -1314,7 +1384,7 @@ function renderRooms(){
  if(mode==='cadre'){
   var empty=data.rooms.slice().sort(function(a,b){return a.num-b.num})
    .filter(function(r){return roomStatus(r)==='空包廂'});
-  var h='<div class="emptytitle">目前空台 <span class="cnt">'+empty.length+'</span> 間</div>';
+  var h='<div class="emptytitle">空台 <span class="cnt">'+empty.length+'</span> 間</div>';
   h+='<div class="rooms">'+empty.map(function(r){
    return '<button class="room stcard-空包廂" onclick="toast(\'請到控台開包廂\')">'+
     '<div class="numrow"><span class="num">'+r.num+'</span><span class="st st-空包廂">空包廂</span></div></button>';
@@ -1328,7 +1398,7 @@ function renderRooms(){
  var strip='<div class="acctstrip"><span class="stat">使用中 <b>'+openOrders.length+'</b> 間 · 進行中 <b>'+money2(openOrders.reduce(function(a,o){return a+totals(o).cash},0))+'</b></span>'
   +(unsettled.length?'<button onclick="adminTab=\'orders\';orderStatus=\'unsettled\';orderRange=\'all\';orderLimit=50;render()">未消帳 '+unsettled.length+' 筆 · '+money2(unsettled.reduce(function(a,o){return a+totals(o).cash},0))+'</button>':'<span class="stat">未消帳 <b>0</b> 筆</span>')
   +(hs.total?'<button class="'+(hs.overdue?'overdue':hs.soon?'warn':'')+'" onclick="adminTab=\'orders\';orderStatus=\'hold\';orderRange=\'all\';orderLimit=50;render()">掛單 '+hs.total+' 筆'+(hs.overdue?' · 逾期 '+hs.overdue:hs.soon?' · 快到期 '+hs.soon:'')+'</button>':'')
-  +'<button class="primary" onclick="quickAddStaff()">＋ 快速編號新增公關</button><button onclick="showHandover()">交班檢查</button><button onclick="adminTab=\'report\';render()">日帳對帳</button></div>';
+  +'<button class="primary" onclick="quickAddStaff()">＋新增公關</button><button onclick="showHandover()">交班</button><button onclick="adminTab=\'report\';render()">日帳</button></div>';
  var html=strip+'<div class="rooms">'+list.map(function(r){
   var o=activeOrder(r.id),st=roomStatus(r);
   var holdOrder=o&&o.hold?o:data.orders.find(function(x){return (x.roomId===r.id||x.roomNum===r.num)&&x.hold});
@@ -1336,7 +1406,7 @@ function renderRooms(){
   var elapsed=o?Math.max(0,Math.floor((Date.now()-o.openedAt)/60000)):0;
   var inN=o?o.segments.filter(function(x){return !x.end}).length:0;
   var prNames=o?o.segments.filter(function(x){return !x.end}).map(function(x){return segDisp(x)}).join('、'):'';
-  var meta=o?('<span class="amtline">'+money2(totals(o).cash)+'</span> · 單號 '+orderNo(o)+' · '+hm(o.openedAt)+'開 · 已開 '+(elapsed>=60?(elapsed/60).toFixed(1)+'h':elapsed+'分')+(dupN>1?' · ⚠重複單'+dupN+'張':'')+'<span class="prnames inroom">公關 '+inN+' 位'+(prNames?'：'+esc(prNames):'')+'</span>'):(holdOrder?'<span class="amtline">'+money2(totals(holdOrder).cash)+'</span> · 掛單待回':'');
+  var meta=o?((dupN>1?'<span class="dupwarn">⚠重複單'+dupN+'張</span>':'')+'<span class="prnames inroom">公關 '+inN+' 位'+(prNames?'：'+esc(prNames):'')+'</span>'):'';
   var hold=holdOrder?holdInfo(holdOrder):null;
   var holdHtml=hold?'<span class="holdmark '+(hold.level==='overdue'?'overdue':'')+'">掛單中 · '+(hold.remain<0?'逾期 '+(-hold.remain)+' 天':hold.remain===0?'今天要回':'剩 '+hold.remain+' 天')+'</span>':'';
   return '<button class="room stcard-'+st+'" onclick="openRoom(\''+r.id+'\')"><div class="mgr">'+esc((o||holdOrder)?'幹部 '+(o?o.managerName:holdOrder.managerName):'')+'</div>'+
@@ -1349,7 +1419,7 @@ function renderRooms(){
 function renderMenu(){
  var cats=['全部'];data.products.forEach(function(p){if(p.active&&cats.indexOf(p.cat)<0)cats.push(p.cat)});
  var list=data.products.filter(function(p){return p.active&&(menuCat==='全部'||p.cat===menuCat)});
- var h='<div class="emptytitle">菜單（只看菜，不看價錢）</div>';
+ var h='<div class="emptytitle">菜單</div>';
  h+='<div class="chips menucats">'+cats.map(function(c){
   return '<button class="'+(menuCat===c?'on':'')+'" onclick="menuCat=\''+esc(c)+'\';renderMenu()">'+esc(c)+'</button>';
  }).join('')+'</div>';
@@ -1553,7 +1623,7 @@ function roomOrdersHtml(r){
  var list=data.orders.filter(function(o){return (o.roomId===r.id||o.roomNum===r.num)&&(o.status==='open'||o.hold)})
   .slice().sort(function(a,b){return (b.openedAt||0)-(a.openedAt||0)});
  var h='<div class="card"><h3>'+r.num+' 進行中／掛單</h3>';
- if(!list.length)return h+'<p class="muted">這間包廂目前沒有進行中或掛單；已結束單在後台單據查看</p></div>';
+ if(!list.length)return h+'<p class="muted">無進行中／掛單</p></div>';
  return h+list.map(function(o){
   return '<div class="roomorder"><b>單號 '+esc(o.id.slice(-6))+'</b><span class="pill">'+orderStatusText(o.status)+'</span>'+
    '<span>幹部 '+esc(o.managerName||'')+'</span><span>'+fmtTwDate(o.bizDate)+'</span>'+
@@ -1574,7 +1644,7 @@ function renderRoom(keepScroll){
             :[['overview','總覽'],['bill','結帳單']];
  if(!tabs.some(function(t){return t[0]===roomTab}))roomTab='overview';
  var html='<div class="overlay"><div class="roomhead">';
- html+='<div class="row"><button onclick="closeRoom()">← 返回包廂</button><div class="big">'+r.num+' 包廂</div>'+
+ html+='<div class="row roomtitlerow"><button class="backbtn" onclick="closeRoom()">← 返回</button><div class="big">'+r.num+' 包廂</div>'+
   (o?'<div class="pill">幹部 '+esc(o.managerName)+'</div>':'')+
   '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div></div>';
  html+='<div class="roomtabs'+(op?'':' cadre')+'">'+tabs.map(function(t){
@@ -1589,10 +1659,10 @@ function renderRoom(keepScroll){
  function nextBtn(tab,label){return '<div class="tabnext"><button class="primary" onclick="setRoomTab(\''+tab+'\')">'+label+' →</button></div>'}
  if(!o){
   if(roomTab==='manager'&&op){
-   html+='<div class="card"><h3>開包廂</h3><p>開包廂時先輸入幹部，確認後自動跳公關頁。</p>'+
+   html+='<div class="card"><h3>開包廂</h3>'+
     '<button class="primary" onclick="openManagerPrompt()">輸入幹部開包廂</button></div>';
   }else{
-   html+='<div class="card"><h3>尚未開包廂</h3><p class="muted">'+(op?'點下方按鈕，先輸入幹部再開包廂。':'請先登入會計。')+'</p></div>';
+   html+='<div class="card"><h3>尚未開包廂</h3></div>';
    if(op)html+='<div class="tabnext"><button class="primary" onclick="openManagerPrompt()">輸入幹部開包廂 →</button></div>';
   }
   html+=roomOrdersHtml(r);
@@ -1607,7 +1677,7 @@ function renderRoom(keepScroll){
   html+='<div class="card"><h3>已點餐點</h3>'+(o.items.length?'<table>'+sortedItems(o.items).map(function(i){
     return '<tr><td>'+esc(itemName(i))+'</td><td class="r">×'+i.qty+'</td><td class="r">'+compHtml(i)+'</td></tr>'}).join('')+
     '</table><p class="r" style="text-align:right">小計 '+money(t.itemSum)+'</p>':'<p class="muted">還沒點餐</p>')+'</div>';
-  html+='<div class="card"><div class="row"><h3 class="grow">公關目前時間</h3>'+(op?'<button class="primary" onclick="quickAddStaff(\''+r.id+'\')">＋ 快速編號新增公關</button>':'')+'</div>'+(o.segments.length?o.segments.map(function(s){
+  html+='<div class="card"><div class="row"><h3 class="grow">公關</h3>'+(op?'<button class="primary" onclick="quickAddStaff(\''+r.id+'\')">＋新增公關</button>':'')+'</div>'+(o.segments.length?o.segments.map(function(s){
     var segN=s.end?s.seg:segCalc(s.type,s.start,now).seg;
     return '<div class="staffrow segrow"><b>'+esc(segDisp(s))+'</b><span class="pill">'+s.type+'</span>'+
      '<span class="segtime">'+segText(s,now)+segWarnHtml(s,now)+'</span>'+
@@ -1620,10 +1690,10 @@ function renderRoom(keepScroll){
  }else if(roomTab==='manager'){
   html+='<div class="card"><h3>幹部</h3><div class="chips">'+data.managers.filter(function(m){return m.active}).map(function(m){
     return '<button class="'+(o.managerId===m.id?'on':'')+'" onclick="setManager(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')+'</div></div>';
-  html+=nextBtn('staff','下一步：公關');
+  html+=nextBtn('staff','公關');
  }else if(roomTab==='staff'){
   var eligible=data.staff.filter(function(x){return x.active&&x.status!=='下班'&&x.status!=='外出'&&!x.currentRoomId});
-  html+='<div class="card"><div class="row"><h3 class="grow">公關進包廂</h3><button class="primary" onclick="quickAddStaff(\''+r.id+'\')">＋ 快速編號新增公關</button></div>'+(eligible.length?'':'<p class="muted">尚無上班公關，先在下方把公關設為上班，再進包廂。</p>')+staffPickerHtml(r.id)+'</div>';
+  html+='<div class="card"><div class="row"><h3 class="grow">公關進包廂</h3><button class="primary" onclick="quickAddStaff(\''+r.id+'\')">＋新增公關</button></div>'+(eligible.length?'':'<p class="muted">尚無上班公關</p>')+staffPickerHtml(r.id)+'</div>';
   html+=recentOpsHtml();
   if(o.segments.length){
    html+='<div class="card"><h3>已進包廂</h3><div class="staffgrid">'+o.segments.map(function(s){
@@ -1631,7 +1701,7 @@ function renderRoom(keepScroll){
      '<span class="segtime">'+segText(s,now)+segWarnHtml(s,now)+'</span>'+
     (!s.end?'<button onclick="endSegment(\''+s.id+'\')">出包廂</button>':'')+'</div>'}).join('')+'</div></div>';
   }
-  html+=nextBtn('dish','下一步：菜品');
+  html+=nextBtn('dish','菜品');
  }else if(roomTab==='dish'){
   html+='<div class="card"><h3>菜品</h3>'+dishHtml(o)+'</div>';
   html+=nextBtn('bill','看結帳單');
@@ -1639,8 +1709,8 @@ function renderRoom(keepScroll){
   window._billOrderId=o.id;
   html+='<div class="card"><h3>結帳單</h3>'+receiptHtml(o,'bill')+
    '<div class="row"><button class="primary grow" onclick="showBill(\'bill\')">放大預覽／列印'+(op?'／點數字修改':'')+'</button>'+
-   '<button class="grow" onclick="showBill(\'cadre\')">幹部單（對帳唯讀）</button>'+
-   '<button class="grow" onclick="showBill(\'backend\')">後台單（對帳唯讀）</button>'+
+   '<button class="grow" onclick="showBill(\'cadre\')">幹部單</button>'+
+   '<button class="grow" onclick="showBill(\'backend\')">後台單</button>'+
    (op?'<button class="primary grow" data-busy="結帳中…" onclick="checkout()">結帳</button>':'')+'</div>'+
    (op?'<div class="checkoutbar"><button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金 '+money2(t.cash)+'</button><button data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡 '+money2(t.card)+'</button></div>':'')+
    (op?'<div class="cancelweak"><button onclick="cancelOrder()">取消單</button></div>':'')+'</div>';
@@ -2020,7 +2090,7 @@ function editSegHourly(segId,kind){
 }
 function renderStaff(){
  if(!canOperate()){$('main').innerHTML='<div class="card"><p class="muted">只有控台／會計能看公關操作。</p></div>';return;}
- var html='<h2>公關</h2>';
+ var html='';
  if(returnRoomId){
   var rr=data.rooms.find(function(r){return r.id===returnRoomId});
   html+='<div class="guidebox" style="margin-bottom:14px"><p>把公關設為上班後，回 '+(rr?rr.num:'原')+' 包廂進包廂</p>'+
@@ -2508,8 +2578,8 @@ function salarySummary(weekStart,now){
 }
 function salaryHtml(){
  var sum=salarySummary(currentSalaryWeek());
- var h='<div class="card" id="salaryCard"><h3>小姐薪水表（一週一個週期）</h3>'+
-  '<p class="muted">週一～週日營業日，07:00切日；節數以進包廂營業日歸週，只計已結束段，取消單與未出包廂不計。<b>一節 $280、化妝一次 $500、洗衣一週 $350</b>，實領＝節數×280－化妝次數×500－350。本週沒節數也沒化妝者不扣洗衣。經紀歸戶以週為單位：週中換經紀本週算舊經紀、下週才算新經紀；舊段落無快照者標「舊段推算」，以當週歸屬推算。實領為負會紅字警告，請確認化妝次數沒打錯。</p>'+
+ var h='<div class="card" id="salaryCard"><h3>小姐薪水表</h3>'+
+  '<p class="muted"><b>一節 $280、化妝 $500、洗衣 $350</b>，實領＝節數×280－化妝×500－350</p>'+
   '<div class="salarybar"><button onclick="shiftSalaryWeek(-1)">← 上一週</button>'+
   '<span class="salaryweek">'+fmtTwDate(sum.weekStart)+'（週一）～ '+fmtTwDate(sum.weekEnd)+'（週日）</span>'+
   '<button onclick="shiftSalaryWeek(1)">下一週 →</button><button onclick="thisSalaryWeek()">本週</button>'+
@@ -2535,7 +2605,7 @@ function salaryHtml(){
  });
  h+='<tr class="totalrow"><td colspan="3">總計</td><td class="r">'+sum.total.seg+' 節</td><td class="r" data-salary-total-salary>'+money2(sum.total.salary)+'</td>'+
   '<td class="r" data-salary-total-makeup-count>'+sum.total.makeupCount+' 次</td><td class="r" data-salary-total-makeup-fee>'+money2(sum.total.makeupFee)+'</td><td class="r" data-salary-total-laundry>'+money2(sum.total.laundry)+'</td><td class="r" data-salary-total-net>'+money2(sum.total.net)+'</td><td></td></tr>'+
-  '</table></div><p class="muted">化妝次數改完按 Enter 或點其他地方即存入該週；切換週次會讀該週各自次數。每列「列印薪水條」印該位細長條個人薪水條，「全部列印」以經紀公司為單位，同公司連續列在一起、附公司標題與小計，不同公司分開，A4 橫向沿虛線裁切。印到一半卡紙／斷線要重印時，先勾「補印標記」再印（可只印某一位），每張會標補印與列印時間，避免誤認再付一次；金額與小計不變。</p></div>';
+  '</table></div><p class="muted">重印先勾「補印標記」</p></div>';
  return h;
 }
 function updateSalaryTotalsDom(){
@@ -2694,7 +2764,7 @@ function exportSalaryCsv(){
 
 function renderAdmin(){
  if(mode!=='admin'){$('main').innerHTML='<p>會計登入後才能進後台。</p>';return;}
- var html='<div class="adminwrap"><h2>'+({orders:'後台／單據',report:'報表',staff:'後台／公關',managers:'後台／幹部',agencies:'後台／經紀公司',products:'後台／菜品',pin:'改密碼',logs:'後台／管理紀錄'})[adminTab]+'</h2>';
+ var html='<div class="adminwrap">';
  if(adminTab==='orders'){
   var q=orderSearch.toLowerCase();
   var dupRooms={};data.orders.filter(function(o){return o.status==='open'}).forEach(function(o){dupRooms[o.roomNum]=(dupRooms[o.roomNum]||0)+1});var dupList=Object.keys(dupRooms).filter(function(k){return dupRooms[k]>1});
@@ -2702,12 +2772,12 @@ function renderAdmin(){
    .sort(function(a,b){if(orderStatus==='hold'||orderStatus==='unsettled')return String((a.hold||{}).due||'9999').localeCompare(String((b.hold||{}).due||'9999'))||((b.openedAt||0)-(a.openedAt||0));return orderSort==='amount'?totals(b).cash-totals(a).cash:orderSort==='room'?a.roomNum-b.roomNum:(b.openedAt||0)-(a.openedAt||0)});
   var hs2=holdSummary();if(hs2.total)html+='<div class="holdbanner '+(hs2.overdue?'overdue':hs2.soon?'warn':'')+'" role="alert"><span>掛單 '+hs2.total+' 筆'+(hs2.soon?'｜快到期（剩2天內）'+hs2.soon+' 筆':'')+(hs2.overdue?'｜已逾期 '+hs2.overdue+' 筆，請先回單':'')+'</span><button onclick="orderStatus=\'hold\';orderRange=\'all\';orderLimit=50;render()">查看掛單</button></div>';
   var _rng=orderDateRange(orderRange,Date.now(),orderFrom,orderTo);
-  html+='<div class="card"><p class="muted">往回查單：依原營業日或消帳日查。消帳計入消帳日，原營業日保留標明。</p><div class="rangechips" role="group" aria-label="日期範圍">'+[['today','今天'],['yesterday','昨天'],['7','近7天'],['30','近30天'],['custom','自訂'],['all','全部']].map(function(x){return '<button class="'+(orderRange===x[0]?'on':'')+'" onclick="setOrderRange(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>'+
+  html+='<div class="card"><div class="rangechips" role="group" aria-label="日期範圍">'+[['today','今天'],['yesterday','昨天'],['7','近7天'],['30','近30天'],['custom','自訂'],['all','全部']].map(function(x){return '<button class="'+(orderRange===x[0]?'on':'')+'" onclick="setOrderRange(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>'+
    (orderRange==='custom'?'<div class="adminfilter"><label>起日<input type="date" id="orderFrom" value="'+esc(orderFrom||_rng.from)+'" onchange="orderFrom=this.value;orderLimit=50;render()"></label><label>迄日<input type="date" id="orderTo" value="'+esc(orderTo||_rng.to)+'" onchange="orderTo=this.value;orderLimit=50;render()"></label></div>':'')+
    '<div class="adminfilter"><label>單號查詢（短單號或完整單號，部分也可）<input id="orderNoSearch" value="'+esc(orderNoSearch)+'" placeholder="例如 123456" inputmode="numeric" autocomplete="off" oninput="orderNoSearch=this.value;scheduleSearchRender(\'orderno\',this)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';orderNoSearch=\'\';render();}"></label><label>搜尋房號／幹部／公關／經紀／付款<input id="orderSearch" value="'+esc(orderSearch)+'" placeholder="例如 101、阿明、公關名、經紀公司、刷卡" oninput="orderSearch=this.value;scheduleSearchRender(\'order\',this)" oncompositionstart="this._composing=true" oncompositionend="this._composing=false;orderSearch=this.value;scheduleSearchRender(\'order\',this)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';orderSearch=\'\';render();}"></label>'+
    '<select id="orderStatus" aria-label="狀態篩選" onchange="orderStatus=this.value;orderLimit=50;render()">'+[['全部','全部狀態'],['unsettled','未消帳'],['hold','掛單中'],['open','進行中'],['checked','已結帳'],['settled','已消帳'],['cancelled','已取消']].map(function(x){
      return '<option value="'+x[0]+'"'+(orderStatus===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'+
-   '<select aria-label="排序" onchange="orderSort=this.value;orderLimit=50;render()"><option value="new"'+(orderSort==='new'?' selected':'')+'>最新在前</option><option value="amount"'+(orderSort==='amount'?' selected':'')+'>金額大到小</option><option value="room"'+(orderSort==='room'?' selected':'')+'>包廂號</option></select><button class="primary" onclick="applyOrderFilter()">搜尋</button><button onclick="orderSearch=\'\';orderNoSearch=\'\';orderStatus=\'全部\';orderRange=\'all\';orderFrom=\'\';orderTo=\'\';orderLimit=50;render()\">清除</button></div>'+(function(){var u=data.orders.filter(isUnsettled);return u.length?'<p class="big">未消帳 '+u.length+' 筆，合計 '+money2(u.reduce(function(a,o){return a+totals(o).cash},0))+'</p>':''})()+'<p class="muted">共 '+list.length+' 筆，已顯示 '+Math.min(orderLimit,list.length)+' 筆'+(_rng.from?'（'+fmtTwDate(_rng.from)+'～'+fmtTwDate(_rng.to)+'）':'（全部日期）')+'</p>';
+   '<select aria-label="排序" onchange="orderSort=this.value;orderLimit=50;render()"><option value="new"'+(orderSort==='new'?' selected':'')+'>最新在前</option><option value="amount"'+(orderSort==='amount'?' selected':'')+'>金額大到小</option><option value="room"'+(orderSort==='room'?' selected':'')+'>包廂號</option></select><button class="primary" onclick="applyOrderFilter()">搜尋</button><button onclick="orderSearch=\'\';orderNoSearch=\'\';orderStatus=\'全部\';orderRange=\'all\';orderFrom=\'\';orderTo=\'\';orderLimit=50;render()\">清除</button></div>'+(function(){var u=data.orders.filter(isUnsettled);return u.length?'<p class="big">未消帳 '+u.length+' 筆，合計 '+money2(u.reduce(function(a,o){return a+totals(o).cash},0))+'</p>':''})()+'<p class="muted">共 '+list.length+' 筆</p>';
   var dupShown=dupList.filter(function(rn){return list.some(function(o){return String(o.roomNum)===String(rn)&&o.status==='open'})});
   if(dupShown.length)html+='<div class="readonlynote">注意：'+dupShown.join('、')+' 包廂各有重複進行中單，請會計確認後回改或恢復/取消，避免報表重複</div>';
   html+='<div class="orderhead"><span>單號</span><span>包廂</span><span>幹部</span><span>營業日</span><span>時間</span><span>狀態</span><span style="text-align:right">應收／實收</span><span>操作</span></div>';
@@ -2736,13 +2806,13 @@ function renderAdmin(){
    var _ad=acctDate(o);byDay[_ad]=byDay[_ad]||{n:0,sum:0,seg:0};
    byDay[_ad].n++;byDay[_ad].sum+=recv;byDay[_ad].seg+=t.segCount;
   });
-  html+='<div class="card"><h3>報表（07:00切日）</h3><p class="muted">報表對帳以後台單／原始記帳金額為準；結帳單顯示修改不記帳，不進報表。消帳計入消帳日，原營業日在後台單標明。</p><div class="adminfilter">'+
+  html+='<div class="card"><h3>報表</h3><div class="adminfilter">'+
    '<label>起日<input type="date" id="reportFrom" value="'+r.from+'" onchange="applyReportRange()"></label>'+
    '<label>迄日<input type="date" id="reportTo" value="'+r.to+'" onchange="applyReportRange()"></label>'+
    '<button class="primary" onclick="applyReportRange()">套用日期</button>'+
    '<button onclick="exportReportCsv()">匯出 CSV</button>'+
    '<button class="primary" onclick="showDayStrip()">列印日帳條</button></div>'+
-   '<p class="muted">日帳條固定印今天營業日（07:00切日）業績，80mm窄條；不受上方報表日期範圍影響。</p>';
+   '';
   html+='<div class="reportgrid">'+
    '<div class="reportstat">總營收實收（現金＋刷卡＋代付／招待）<div class="v">'+money2(cashSum+cardSum+otherSum)+'</div></div>'+
    '<div class="reportstat">已結帳／已消帳單數<div class="v">'+checked.length+'（消帳 '+settledN+'）</div></div>'+
@@ -2762,16 +2832,15 @@ function renderAdmin(){
    Object.keys(byStaff).sort(function(a,b){return byStaff[b].seg-byStaff[a].seg}).map(function(m){
     return '<tr><td>'+esc(byStaff[m].name)+'</td><td class="r">'+byStaff[m].seg+' 節</td><td class="r">'+money2(byStaff[m].amt)+'</td></tr>'}).join('')+'</table>'+
    (Object.keys(byStaff).length?'':'<div class="emptybox">尚無資料</div>');
-  html+='<h3 style="margin-top:18px">營業日報表（消帳計入消帳日）</h3><table><tr><th>營業日</th><th class="r">單數</th><th class="r">總節數</th><th class="r">收入</th></tr>'+
+  html+='<h3 style="margin-top:10px">營業日報表</h3><table><tr><th>營業日</th><th class="r">單數</th><th class="r">總節數</th><th class="r">收入</th></tr>'+
    Object.keys(byDay).sort().reverse().map(function(d){var b=byDay[d];
     return '<tr><td>'+fmtTwDate(d)+'</td><td class="r">'+b.n+'</td><td class="r">'+b.seg+'</td><td class="r">'+money2(b.sum)+'</td></tr>'}).join('')+'</table>'+(Object.keys(byDay).length?'':'<div class="emptybox">尚無資料</div>')+'</div>';
   html+=salaryHtml();
  }
  if(adminTab==='pin'){
-  html+='<div class="card"><h3>修改會計密碼</h3><p class="muted">密碼至少4碼，建議6碼，兩次輸入要一樣。</p><div class="row">'+
+  html+='<div class="card"><h3>會計密碼</h3><div class="row">'+
    '<button class="primary" onclick="changePin(\'admin\')">改會計密碼</button></div></div>'
-   +'<div class="card"><h3>看台密碼（只能看空台／包廂、幹部與公關，不能改）</h3>'
-   +'<p class="muted">給多螢幕看台用，獨立密碼、不能與會計密碼相同。第一次使用先在這裡設定，沒設定前看台登不進去。</p><div class="row">'
+   +'<div class="card"><h3>看台密碼（只能看）</h3><div class="row">'
    +'<button class="primary" onclick="changePin(\'viewer\')">設定／修改看台密碼</button></div></div>';
  }
  if(adminTab==='logs'){
@@ -2910,7 +2979,7 @@ function quickAddStaff(roomId,prefill){
 function crudHtml(col){
  if(col==='products')ensureFixedProducts(true);
  var html='<div class="card"><div class="row"><h3 class="grow">'+({staff:'公關人事',managers:'幹部人事',agencies:'經紀公司',products:'菜品'})[col]+'</h3>'+
-  '<button class="primary" onclick="editRecord(\''+col+'\',\'\')">'+({staff:'＋ 新增公關',managers:'＋ 新增幹部',agencies:'＋ 新增經紀公司',products:'＋ 新增菜品'})[col]+'</button></div>'+(col==='managers'?'<p class="muted">新增後，單據搜尋幹部、報表幹部業績就能用這位幹部。</p>':'')+(col==='staff'?'<p class="muted">一個公關只能綁一間經紀公司。換經紀公司規則：需原公司同意；未同意者，離最後一次上班超過半年才可換。快速編號不可重複。</p><div class="row" style="margin:8px 0"><button class="primary" onclick="quickAddStaff()">＋ 快速編號新增公關</button></div>':'')+(col==='agencies'?'<p class="muted">新增後，公關與幹部表單的經紀公司下拉就能選這間。</p>':'')+(col==='products'?'<p class="muted">固定品項開單自動帶入結帳單與幹部單最上面：小費 $1,000／桌面 $500／包廂 $1,500／麥克風套 $100／水 $300，合計 $3,400。</p>':'');
+  '<button class="primary" onclick="editRecord(\''+col+'\',\'\')">'+({staff:'＋ 新增公關',managers:'＋ 新增幹部',agencies:'＋ 新增經紀公司',products:'＋ 新增菜品'})[col]+'</button></div>'+(col==='staff'?'<div class="row" style="margin:4px 0"><button class="primary" onclick="quickAddStaff()">＋新增公關</button></div>':'')+'';
  if(col==='staff'||col==='managers'){
   html+='<div class="chips"><button class="'+(!agencyFilter?'on':'')+'" onclick="agencyFilter=\'\';render()">全部經紀公司</button>'+
    data.agencies.filter(function(a){return a.active!==false}).map(function(a){return '<button class="'+(agencyFilter===a.id?'on':'')+'" onclick="agencyFilter=\''+a.id+'\';render()">'+esc(a.name)+'</button>'}).join('')+'</div>';
@@ -3030,7 +3099,7 @@ document.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===22
  if(e.altKey&&!typing&&!modalKeyHandler&&mode==='admin'&&currentRoom){var co=curOrder();if(co){if(e.key==='Enter'){e.preventDefault();checkout('現金');return;}if(e.key.toLowerCase()==='h'){e.preventDefault();holdOrder(co.id);return;}if(e.key.toLowerCase()==='s'&&canSettle(co)){e.preventDefault();settleOrder(co.id);return;}}}
 });
 load();
-setInterval(function(){if(mode==='viewer'&&token&&!document.hidden)loadViewer();},5000); /* 看台每5秒自動更新 */
+setInterval(function(){if(mode==='viewer'&&token&&!document.hidden&&!_viewerBusy)loadViewer();},3000); /* 看台每3秒自動更新，上一輪未回跳過不疊請求 */
 function autoRefreshBlocked(){ /* 回傳跳過原因，空字串=可刷新；操作中不打斷 */
  if(!token||mode!=='admin')return '未登入會計';
  if(document.hidden)return '分頁在背景';
@@ -3041,6 +3110,6 @@ function autoRefreshBlocked(){ /* 回傳跳過原因，空字串=可刷新；操
  var ae=document.activeElement;
  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable))return '正在輸入';
  return '';}
-setInterval(function(){if(autoRefreshBlocked())return;load(true);},5000); /* 會計包廂牆每5秒自動更新（lite合併），離線保留畫面、恢復自動續刷 */
+setInterval(function(){if(autoRefreshBlocked())return;load(true);},3000); /* 會計包廂牆每3秒自動更新（lite合併），上一輪未回跳過，離線保留畫面、恢復自動續刷 */
 </script>
 </body></html>
