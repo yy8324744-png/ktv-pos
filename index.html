@@ -1306,6 +1306,22 @@ header{display:block!important;padding:4px 8px!important}
 .room::before{width:4px}
 @media(max-width:699px){.room,.vroom,.skel div{min-height:38px!important}.room .num,.vroom .vnum{font-size:13px!important}}
 @media print{#mobileMenuBtn{display:none!important}}
+
+/* ===== 結帳單就是只有單（2026-12-24）：畫面只顯示單本身，列印只印單 ===== */
+.billbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px auto 0;width:min(520px,100%)}
+.billbtns button{min-height:40px!important;padding:4px 14px;font-size:14px;font-weight:700;border-radius:10px}
+.billbtns .billweak{color:var(--muted);background:transparent;border-color:transparent;text-decoration:underline;font-weight:400}
+.modal .box.billbox{width:min(560px,100%);padding:8px;background:transparent;border:none;box-shadow:none}
+.modal .box.billbox .receipt{margin:0 auto}
+@page{margin:0} /* 盡量不要瀏覽器頁首頁尾（網址/版本/頁碼）；具名頁 salary/payslip 有自己的邊界不受影響 */
+@media print{
+ html,body{margin:0!important;padding:0!important;background:#fff!important}
+ body>*{display:none!important}
+ #printArea{display:block!important;position:static!important;margin:0!important;padding:0!important}
+ #printArea .receipt{width:80mm;margin:0;padding:3mm 4mm;border:none!important;border-radius:0!important;box-shadow:none!important;background:#fff;color:#000}
+ #printArea button,#printArea .billbtns{display:none!important}
+ #printArea .editable{border:none!important}
+}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><div class="mainnav" id="mainnav"></div><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1317,7 +1333,7 @@ header{display:block!important;padding:4px 8px!important}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0010'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0020'; /* 改版只改這行：日期-時間，越大越新 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -2227,14 +2243,14 @@ function renderRoom(keepScroll){
   html+='<div class="card">'+dishCatHtml(o)+'</div>';
   html+=nextBtn('bill','看結帳單');
  }else if(roomTab==='bill'){
+  /* 結帳單頁就是只有單：不放品項卡/標題/其他區塊，單下方一排小按鈕（不進列印） */
   window._billOrderId=o.id;
-  if(op)html+='<div class="card"><h3>品項</h3>'+dishHtml(o)+'</div>';
-  html+='<div class="card"><h3>結帳單</h3>'+receiptHtml(o,'bill')+
-   '<div class="row"><button class="primary grow" onclick="showBill(\'bill\')">放大預覽／列印'+(op?'／點數字修改':'')+'</button>'+
-   (op?'<button class="primary grow" data-busy="結帳中…" onclick="checkout()">結帳</button>':'')+'</div>'+
-   (op?'<div class="checkoutbar"><button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金 '+money2(t.cash)+'</button><button data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡 '+money2(t.card)+'</button></div>':'')+
-   (op?'<div class="cancelweak"><button onclick="cancelOrder()">取消單</button></div>':'')+'</div>';
-  html+=roomOrdersHtml(r);html+=nextBtn('staff','回公關');
+  html+=receiptHtml(o,'bill');
+  html+='<div class="billbtns"><button onclick="printBill(\'bill\')">列印</button>'+
+   (op?'<button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳</button>'+
+       '<button data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡結帳</button>'+
+       '<button onclick="holdOrder(\''+o.id+'\')">'+(o.hold?'改掛單':'掛單')+'</button>'+
+       '<button class="billweak" onclick="cancelOrder()">取消單</button>':'')+'</div>';
  }
  html+='</div></div></div>';setHtml($('overlay'),html);restoreOverlayScroll(prevScroll);
 }
@@ -2548,7 +2564,7 @@ function receiptHtml(o,kind){
   '<div class="rmeta">幹部：('+esc(orderMgrGroup(o))+')'+esc(mgrCode)+'</div>'+
   '<div class="rsep"></div><table>'+
   '<tr><th>品名</th><th class="r">單價</th><th class="r">數</th><th class="r">金額</th></tr>'+
-  sortedItems(b.items).map(function(i){
+  sortedItems((b.items||[]).filter(function(i){return Number(i.qty)>0})).map(function(i){ /* 只列真的有點的+預設四項，數量0不顯示，不列菜品庫 */
    var ed=function(field){return editable?' class="editable" tabindex="0" role="button" aria-label="點按修改" onclick="editBill(\'bill\',\''+i.id+'\',\''+field+'\')"':''};
    return '<tr><td'+ed('name')+'>'+esc(itemName(i))+'</td><td class="r"'+ed('price')+'>'+rmoney(i.price)+'</td>'+
    '<td class="r"'+ed('qty')+'>'+i.qty+'</td><td class="r"'+ed('amount')+'>'+(i.comp?'招待':rmoney(itemGross(i)))+'</td></tr>'}).join('')+
@@ -2573,8 +2589,8 @@ function receiptHtml(o,kind){
 function showBill(kind){kind='bill'; /* 只留結帳單 */
  var o=data.orders.find(function(x){return x.id===window._billOrderId})||curOrder();
  if(!o)return;window._billOrderId=o.id;
- $('modal').innerHTML='<div class="modal"><div class="box" style="width:min(560px,100%)">'+receiptHtml(o,kind)+
-  '<div class="row" style="margin-top:12px"><button class="primary grow" onclick="printBill(\''+kind+'\')">列印預覽／列印</button>'+
+ $('modal').innerHTML='<div class="modal"><div class="box billbox">'+receiptHtml(o,kind)+
+  '<div class="billbtns"><button class="primary" onclick="printBill(\''+kind+'\')">列印</button>'+
   '<button onclick="closeModal()">關閉</button></div>'+
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
 }
