@@ -1715,8 +1715,8 @@ button.dish .price{font-size:11px!important}
 <div id="localUpdOverlay" role="alert" aria-live="polite"><div class="t" id="localUpdTitle">更新中</div><div class="d" id="localUpdDetail"></div><div class="bar"><i id="localUpdFill"></i></div><div class="src" id="localUpdSrc"></div></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0750'; /* 改版只改這行：日期-時間，越大越新 */
-var APK_VERSION_CODE=9; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
+var APP_VERSION='20261225-0800'; /* 改版只改這行：日期-時間，越大越新 */
+var APK_VERSION_CODE=10; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -4788,7 +4788,20 @@ setInterval(function(){if(autoRefreshBlocked())return;load(true);},3000); /* 會
 var _newVersion=null,_newApkCode=0,_needApk=false,_newApkSha='',_newIndexSha='',_updateDismissedFor=null,_swReg=null;
 function installedApkCode(){try{return (window.AndroidPrinter&&AndroidPrinter.getVersionCode)?Number(AndroidPrinter.getVersionCode())||0:0;}catch(e){return 0;}}
 var _apkDlAt=0;
-window.__updateProgress=function(pct,msg){if(typeof setUpdProgress==='function')setUpdProgress(pct,msg);var b=$('updateBtn');if(b){b.textContent=msg||('下載中 '+pct+'%');if(msg&&/失敗|允許|完成|再按|改用|安裝|取消|驗證|自動繼續/.test(msg)){b.disabled=false;_apkDlAt=0;}}var t=$('updateText');if(t&&msg)t.textContent=msg;};
+var _apkLastProgress=0,_apkWatchdog=null,_apkFallbackDone=false;
+window.__updateProgress=function(pct,msg){_apkLastProgress=Date.now();if(!msg&&pct!=null)msg='下載APK中 '+pct+'%';if(typeof setUpdProgress==='function')setUpdProgress(pct,msg);var b=$('updateBtn');if(b){b.textContent=msg||('下載中 '+pct+'%');if(msg&&/失敗|允許|完成|再按|改用|安裝|取消|驗證|自動繼續|還沒允許/.test(msg)){b.disabled=false;if(!/允許|自動繼續/.test(msg))_apkDlAt=0;}}var t=$('updateText');if(t&&msg)t.textContent=msg;if(msg&&/失敗|完成|安裝|取消/.test(msg)&&_apkWatchdog){clearInterval(_apkWatchdog);_apkWatchdog=null;}};
+function armApkWatchdog(apkUrl){ /* 舊APK原生可能靜默失敗（安裝跳轉例外沒人接）：25秒沒進度就顯示原因並改瀏覽器下載 */
+ if(_apkWatchdog)clearInterval(_apkWatchdog);_apkFallbackDone=false;_apkLastProgress=Date.now();
+ _apkWatchdog=setInterval(function(){
+  if(Date.now()-_apkLastProgress<25000)return;
+  clearInterval(_apkWatchdog);_apkWatchdog=null;_apkDlAt=0;
+  var b=$('updateBtn');if(b){b.disabled=false;b.textContent='下載更新';}
+  var msg='下載沒有進度（舊APK可能卡住），改用瀏覽器下載，下完按安裝';
+  if(typeof setUpdProgress==='function')setUpdProgress(0,msg);
+  var t=$('updateText');if(t)t.textContent=msg;$('updateBanner').classList.add('show');toast(msg);
+  if(!_apkFallbackDone){_apkFallbackDone=true;browserDownloadApk(apkUrl);}
+ },3000);
+}
 (function(){var v=$('appVer');if(v)v.textContent='v'+APP_VERSION;})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
@@ -4850,8 +4863,8 @@ function checkForUpdate(){
   }
  }).catch(function(){/* 離線或抓不到就下次再查，不打擾操作 */});
 }
-function nativeDownloadApk(apkUrl){ /* 有SHA就傳給原生驗證；舊APK只有單參數版 */
- if(_newApkSha){
+function nativeDownloadApk(apkUrl){ /* 新原生(版號10+)才傳SHA驗證；舊APK傳SHA易因傳播/快取不符整包失敗，改靠包名/簽名驗證 */
+ if(_newApkSha&&installedApkCode()>=10){
   try{return !!AndroidPrinter.downloadAndInstall(apkUrl,_newApkSha);}
   catch(e){/* 舊APK沒有雙參數版，往下走單參數 */}
  }
@@ -4867,7 +4880,8 @@ function applyUpdate(){
    var b=$('updateBtn');if(b){b.disabled=true;b.textContent='下載中 0%';}_apkDlAt=Date.now();
    toast('正在下載新版APP…');
    var started=nativeDownloadApk(apkUrl);
-   if(!started){if(b){b.disabled=false;b.textContent='下載更新';}browserDownloadApk(apkUrl);}
+   if(started)armApkWatchdog(apkUrl);
+   else{if(b){b.disabled=false;b.textContent='下載更新';}browserDownloadApk(apkUrl);}
   }else browserDownloadApk(apkUrl); /* 舊APK沒有更新器：跳瀏覽器直接下載，手動安裝這一次 */
   return;
  }
@@ -4877,32 +4891,47 @@ function applyUpdate(){
    .then(go).catch(go);
  }else go();
 }
-function browserDownloadApk(apkUrl){ /* 跳瀏覽器直接下載：舊APK的WebView會吞掉隱形a download，改整頁導向觸發下載/外部瀏覽器 */
- toast('正在下載APK…');
- if(window.AndroidPrinter){ /* 在APK裡：導向apk網址，原生DownloadListener會開外部瀏覽器下載 */
+function browserDownloadApk(apkUrl){ /* 備援：外部瀏覽器直接下載，下完在通知/下載清單按安裝 */
+ toast('改用瀏覽器下載APK，下完按安裝');
+ if(typeof setUpdProgress==='function')setUpdProgress(0,'改用瀏覽器下載APK，下完按安裝');
+ var t=$('updateText');if(t)t.textContent='改用瀏覽器下載APK，下完按安裝';$('updateBanner').classList.add('show');
+ if(window.AndroidPrinter&&AndroidPrinter.openExternal){try{if(AndroidPrinter.openExternal(apkUrl))return;}catch(e){}}
+ if(window.AndroidPrinter){ /* 舊APK：導向apk網址，原生DownloadListener會開外部瀏覽器下載 */
   location.href=apkUrl;return;
  }
  var a=document.createElement('a');a.href=apkUrl;a.download='ktv-pos.apk';a.target='_blank';a.rel='noopener';
  document.body.appendChild(a);a.click();a.remove();
 }
-function downloadApkFromMenu(){ /* 選單「更新APK」：按了直接下載，不被同步/彈窗擋下 */
- if(cloudOff())toast('雲端關閉中，你按了更新APK，這次照樣下載'); /* 手動按的不能默默擋掉（舊版按多次沒反應主因） */
- var apkUrl=updApkUrl();
- if(window.AndroidPrinter&&AndroidPrinter.downloadAndInstall){ /* 新APK：原生下載，下完跳安裝確認 */
-  var b=$('updateBtn');if(b&&b.disabled&&Date.now()-_apkDlAt<60000){toast('APK下載中，請稍等');return;} /* 防連按，但卡死超過60秒可重按，不默默沒反應 */_apkDlAt=Date.now();
-  _needApk=true;_newVersion=APP_VERSION;
-  var t=$('updateText');if(t)t.textContent='下載APK中…';
-  if(b){b.disabled=true;b.textContent='下載中 0%';}
-  $('updateBanner').classList.add('show');
-  toast('正在下載APK…');
-  var started=nativeDownloadApk(apkUrl);
-  if(!started){ /* 原生啟動失敗：立刻改跳瀏覽器下載，不讓使用者按了沒反應 */
-   if(b){b.disabled=false;b.textContent='下載更新';}
-   browserDownloadApk(apkUrl);
-  }
- }else{ /* 網頁版/舊APK（沒有原生下載器）：直接下載 */
-  browserDownloadApk(apkUrl);
- }
+function downloadApkFromMenu(){ /* 選單/窗口「更新APK」：按了必有反應，不被同步/彈窗/雲端關閉擋下 */
+ if(cloudOff())toast('雲端關閉中，你按了更新APK，這次照樣下載');
+ var b=$('updateBtn');
+ if(b&&b.disabled&&Date.now()-_apkDlAt<60000&&Date.now()-_apkLastProgress<25000){toast('APK下載中，請稍等');return;}
+ _apkDlAt=Date.now();_needApk=true;
+ var t=$('updateText');if(t)t.textContent='準備下載APK…';
+ if(b){b.disabled=true;b.textContent='準備下載…';}
+ $('updateBanner').classList.add('show');
+ if(typeof setUpdProgress==='function')setUpdProgress(5,'準備下載APK，讀線上版本…');
+ toast('正在準備下載APK…');
+ var begin=function(){
+  var apkUrl=updApkUrl()+(updApkUrl().indexOf('?')>=0?'&':'?')+'t='+Date.now(); /* 破快取，避免抓到舊APK */
+  if(window.AndroidPrinter&&AndroidPrinter.downloadAndInstall){
+   if(b){b.disabled=true;b.textContent='下載中 0%';}
+   if(t)t.textContent='下載APK中…';
+   if(typeof setUpdProgress==='function')setUpdProgress(0,'下載APK中 0%');
+   var started=false;
+   try{started=nativeDownloadApk(apkUrl);}catch(e){started=false;}
+   if(started){armApkWatchdog(apkUrl);}
+   else{ /* 原生啟動失敗：立刻改瀏覽器下載 */
+    if(b){b.disabled=false;b.textContent='下載更新';}
+    browserDownloadApk(apkUrl);
+   }
+  }else browserDownloadApk(apkUrl);
+ };
+ /* 手動按的先讀一次線上版本拿最新SHA/版號；讀不到也照樣下載，不卡住 */
+ var timeout=new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},6000);});
+ Promise.race([fetchUpdateInfo(),timeout]).then(function(info){
+  _newVersion=info.version;_newApkCode=info.apkCode;_newApkSha=info.apkSha||'';
+ }).catch(function(){_newVersion=APP_VERSION;}).then(begin);
 }
 
 /* ===== 遠端更新窗口：看版本、連線狀態、處理進度、檢查更新、更新APK、來源可換 =====
@@ -4969,7 +4998,9 @@ function showRemoteUpdate(){
  +'<button onclick="saveUpdSource()">儲存來源</button>'
  +'<button id="updWebBtn" onclick="applyRemoteWebUpdate()">更新網頁</button>'
  +'<button onclick="downloadApkFromMenu()">更新APK</button>'
+ +'<button onclick="browserDownloadApk(updApkUrl())">改用瀏覽器下載APK</button>'
  +'</div>'
+ +'<div class="muted">按更新APK會顯示下載進度，下完跳安裝確認；沒跳出來就按「改用瀏覽器下載APK」，下完在通知按安裝。</div>'
  +'<div class="row" style="margin-top:10px"><button class="grow" onclick="closeModal()">關閉</button></div>'
  +'</div></div>';
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
