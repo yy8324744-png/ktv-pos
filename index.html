@@ -1458,6 +1458,17 @@ button.dish .price{font-size:11px!important}
 .previewpage .psgroup,.previewpage .payslip{width:100%;margin:0 auto}
 .previewpage .psgroup .payslip{margin-bottom:3mm}
 @media(max-width:699px){.printpreview{padding:8px}.previewpage{padding:10px}}
+/* ===== 結帳單行距收緊（2026-12-25）：照實體單緊密排，貴賓與幹部不要搞混 ===== */
+.receipt{line-height:1.25!important;padding:14px 16px!important}
+.receipt h2{margin:0 0 4px!important}
+.receipt .rmeta{line-height:1.25!important}
+.receipt .rsep{margin:3px 0 1px!important}
+.receipt td,.receipt th{padding:1px 3px!important;line-height:1.25!important}
+.receipt .rsub,.receipt .rtotal{padding:1px 3px!important;line-height:1.25!important}
+.receipt .paybox{margin:5px 0 0 auto!important;padding:4px 10px!important}
+.receipt .editable{display:inline!important;padding:0!important;min-height:0!important;line-height:inherit!important}
+.receipt .guestempty::after{content:'點輸入';color:#999;font-size:.85em}
+@media print{.receipt{line-height:1.25!important}.receipt .guestempty::after{content:''}}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><div class="mainnav" id="mainnav"></div><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1469,7 +1480,7 @@ button.dish .price{font-size:11px!important}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0220'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0250'; /* 改版只改這行：日期-時間，越大越新 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -1545,8 +1556,9 @@ function money2(n){n=Number(n)||0;return (n<0?'-$':'$')+money(Math.abs(n))}
 function itemName(i){return i.name==='香菸'?'香菸（'+money(i.price)+'）':i.name}
 function prodName(p){return p.name==='香菸'?'香菸（'+money(p.price)+'）':p.name}
 function uid(p){return p+Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36)} /* 同毫秒連開多筆也不易撞 id */
-function orderNo(o){return String((o&&o.id)||'').slice(-6)} /* 短單號：沿用現有 id 後6碼，舊單不改結構 */
-function matchOrderNo(o,q){q=String(q||'').trim().toLowerCase().replace(/^[#\s]+/,'');if(!q)return true;var id=String((o&&o.id)||'').toLowerCase();return id.indexOf(q)>=0||orderNo(o).toLowerCase().indexOf(q)>=0;}
+function orderNo(o){return (o&&o.orderNo)?String(o.orderNo):String((o&&o.id)||'').slice(-6)} /* 新單：西元年月日-時分-包廂號；舊單保留原後6碼顯示 */
+function makeOrderNo(t,roomNum){var p=twParts(t);var base=p.year+pad2(p.month)+pad2(p.day)+'-'+pad2(p.hour)+pad2(p.minute)+'-'+roomNum;var no=base,n=2;while((data.orders||[]).some(function(x){return x.orderNo===no}))no=base+'-'+(n++);return no;} /* 同包廂同分鐘重開加序號防撞 */
+function matchOrderNo(o,q){var norm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'')};q=norm(q);if(!q)return true;return norm(o&&o.id).indexOf(q)>=0||norm(orderNo(o)).indexOf(q)>=0;} /* 完整/部分/不打橫線都查得到 */
 var _twFmt=null;
 function twParts(d){d=new Date(d);try{if(!_twFmt)_twFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});var p={};_twFmt.formatToParts(d).forEach(function(x){p[x.type]=x.value});return{year:+p.year,month:+p.month,day:+p.day,hour:(+p.hour)%24,minute:+p.minute};}catch(e){return{year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate(),hour:d.getHours(),minute:d.getMinutes()};}}
 function pad2(n){return String(n).padStart(2,'0')}
@@ -1744,7 +1756,7 @@ function flushSync(manual){
 function syncOpDesc(op){
  var colName={orders:'單據',staff:'公關',rooms:'包廂',products:'菜品',managers:'幹部',agencies:'經紀公司',logs:'紀錄'}[op.collection]||op.collection;
  var it=op.item||{};
- if(op.collection==='orders')return colName+' '+(it.roomNum||'')+'包廂 '+orderStatusText(it.status||'')+' 單號'+String(it.id||op.id||'').slice(-6);
+ if(op.collection==='orders')return colName+' '+(it.roomNum||'')+'包廂 '+orderStatusText(it.status||'')+' 單號'+orderNo(it.id?it:{id:op.id});
  return colName+' '+esc(it.name||it.id||op.id||'');
 }
 function showSyncConflicts(){
@@ -2319,7 +2331,7 @@ function roomOrdersHtml(r){
  var h='<div class="card"><h3>'+r.num+' 進行中／掛單</h3>';
  if(!list.length)return h+'<p class="muted">無進行中／掛單</p></div>';
  return h+list.map(function(o){
-  return '<div class="roomorder"><b>單號 '+esc(o.id.slice(-6))+'</b><span class="pill">'+orderStatusText(o.status)+'</span>'+
+  return '<div class="roomorder"><b>單號 '+esc(orderNo(o))+'</b><span class="pill">'+orderStatusText(o.status)+'</span>'+
    '<span>幹部 '+esc(o.managerName||'')+'</span><span>'+fmtTwDate(o.bizDate)+'</span>'+
    '<b>'+money2(totals(o).cash)+'</b>'+(o.hold?holdBadgeHtml(o):'')+
    '<span class="ops"><button onclick="window._billOrderId=\''+o.id+'\';showBill(\'bill\')">結帳單</button>'+
@@ -2370,7 +2382,7 @@ function renderRoom(keepScroll){
    html+='<div class="card"><h3>已進包廂</h3><div class="staffgrid">'+o.segments.map(function(s){
     return '<div class="staffcard segrow'+(s.end?' seg-done':'')+'"><div class="sc-head">'+(s.code?'<span class="codepill">'+esc(s.code)+'</span>':'')+'<span class="sc-name">'+esc(segDisp(s))+'</span><span class="pill">'+s.type+'</span>'+(s.end?'<span class="pill">已出場</span>':'')+'</div>'+
      '<span class="segtime">'+segText(s,now)+segWarnHtml(s,now)+'</span>'+
-    (!s.end?'<button onclick="endSegment(\''+s.id+'\')">出包廂</button>':'')+'</div>'}).join('')+'</div></div>';
+    (!s.end?'<div class="row" style="gap:4px"><button class="grow" onclick="endSegment(\''+s.id+'\')">出包廂</button><button class="danger grow" onclick="forceEndSegment(\''+s.id+'\')">強制結束</button></div>':'')+'</div>'}).join('')+'</div></div>';
   }
   html+=nextBtn('dish','菜品');
  }else if(roomTab==='dish'){
@@ -2499,8 +2511,9 @@ function openOrder(mid){
  var m=data.managers.find(function(x){return x.id===mid&&x.active});
  if(!r||!m){toast('幹部未開戶或已停用，不能開包廂');return;}
  if(activeOrder(r.id)){toast(r.num+' 已有進行中訂單，不能重複開單');roomTab='staff';renderRoom(false);return;}
- var o={id:uid('o'),roomId:r.id,roomNum:r.num,managerId:mid,managerName:m.name,managerGroup:String(m.group||'').trim(),bizDate:bizDate(Date.now()),
-  openedAt:Date.now(),status:'open',items:fixedOrderItems(),segments:[],edits:[],discount:0,cadreBill:null,payment:null};
+ var _now=Date.now();
+ var o={id:uid('o'),orderNo:makeOrderNo(_now,r.num),roomId:r.id,roomNum:r.num,managerId:mid,managerName:m.name,managerGroup:String(m.group||'').trim(),managerCode:String(m.code||'').trim(),bizDate:bizDate(_now),
+  openedAt:_now,status:'open',items:fixedOrderItems(),segments:[],edits:[],discount:0,cadreBill:null,payment:null};
  dishCat='全部';data.orders.push(o);r.manual=false;r.status='使用中';
  if(view==='rooms')renderRooms();
  roomTab='staff';renderRoom(false);
@@ -2509,7 +2522,7 @@ function openOrder(mid){
 }
 function setManager(mid){var o=curOrder(),m=data.managers.find(function(x){return x.id===mid&&x.active});if(!o||!m||o.managerId===mid){if(o&&!m)toast('幹部未開戶或已停用');return;}
  o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 幹部 '+(o.managerName||'（無）')+' → '+m.name);
- o.managerId=mid;o.managerName=m.name;o.managerGroup=String(m.group||'').trim();saveOrder(o,'換幹部 '+o.roomNum+' '+m.name);}
+ o.managerId=mid;o.managerName=m.name;o.managerGroup=String(m.group||'').trim();o.managerCode=String(m.code||'').trim();saveOrder(o,'換幹部 '+o.roomNum+' '+m.name);}
 function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===currentRoom});if(activeOrder(currentRoom)&&s==='空包廂'){toast('還有進行中單，不能設空包廂，先結帳或取消單');return;}
  r.status=s;r.manual=true;if(view==='rooms')renderRooms();save('rooms',r).then(function(){renderRoom();});}
 function enterRoom(sid,roomId,opts){
@@ -2555,6 +2568,7 @@ function enterRoom(sid,roomId,opts){
  if(currentRoom)renderRoom();else render();
  save('staff',s);save('orders',o).then(function(){if(currentRoom)renderRoom();else render();});
 }
+function forceEndSegment(gid){var o=curOrder();if(!o)return;var sg=o.segments.find(function(x){return x.id===gid});if(!sg||sg.end)return;var now=Date.now(),c=segCalc(sg.type,sg.start,now);var seg=(sg.manualSeg!=null?segCountOf(sg,now):c.seg);var amt=(sg.manualAmount!=null?intAmt(sg.manualAmount):seg*intAmt(segRate(sg)));var rule={'秀檯':'秀檯最少1節','小框':'小框固定24節','框檯':'框檯固定24節','內全':'內全固定60節','外全':'外全固定60節','點台':'點台加3節'}[sg.type]||'10分鐘1節，超過整節5分鐘多1節';confirmModal('強制結束公關','確定強制結束「'+(sg.code?esc(sg.code)+' ':'')+esc(segDisp(sg))+'」（'+esc(sg.type)+'）？<br>'+segText(sg,now)+'<br>照現在時間結段：<b>'+seg+' 節，代支 '+money2(amt)+'</b>（'+rule+'）<br>結段後公關釋放回上班，紀錄留單。','確定強制結束',function(){var at=Date.now();var r=endOpenSegments({roomId:o.roomId,segments:[sg]},at);o.edits=o.edits||[];o.edits.push(fmtTwTime(at)+' 強制結束公關 '+segDisp(sg)+'（'+sg.type+'）'+sg.seg+'節 代支'+intAmt(sg.amount));r.staffToSave.forEach(function(st){save('staff',st)});logRecentOp('強制結束',o.roomNum,sg.code,segDisp(sg),sg.type,sg.seg+' 節');saveOrder(o);toast('已強制結束 '+segDisp(sg)+'：'+sg.seg+'節 '+money2(sg.amount));},function(){renderRoom();});}
 function endSegment(gid){var o=curOrder();if(!o)return;var sg=o.segments.find(function(x){return x.id===gid});if(!sg||sg.end)return;var c=segCalc(sg.type,sg.start,Date.now());var mins=Math.max(0,Math.floor((Date.now()-sg.start)/60000));var shortWarn=((sg.type==='坐檯'||sg.type==='順看')&&mins<15)?'<br>⚠ 才進 '+mins+' 分鐘就出（'+sg.type+'），是不是無線電聽錯？':''; /* 秀檯本來就短不警告，小框/內外全固定節數不警告，一般型異常短才提示 */confirmModal('公關出包廂','確定「'+(sg.code?esc(sg.code)+' ':'')+esc(segDisp(sg))+'」出 '+o.roomNum+' 包廂？'+segWarnHtml(sg)+shortWarn+'<br>目前 '+c.seg+' 節，代支 '+money2(c.seg*intAmt(segRate(sg)))+'。','確定出包廂',function(){var r=endOpenSegments({roomId:o.roomId,segments:[sg]},Date.now());r.staffToSave.forEach(function(st){save('staff',st)});logRecentOp('出包廂',o.roomNum,sg.code,segDisp(sg),sg.type,sg.seg+' 節');saveOrder(o);},function(){renderRoom();});}
 function addItem(pid){
  if(!clickGuard('add:'+pid))return;
@@ -2693,7 +2707,7 @@ function receiptHtml(o,kind){
  function rmoney(n){return String(Math.round(Number(n)||0));} /* 照實體單：金額不加逗號 */
  var html='<div class="receipt"><h2>=('+(store?esc(store):'　　　')+') 結帳單=</h2>'+
   '<div class="rmeta">單號：'+esc(orderNo(o))+'<span class="rr">[ '+esc(o.roomNum)+' ]</span></div>'+
-  '<div class="rmeta">貴賓：'+esc(o.managerName||'')+'　('+guestM+'+'+guestF+')'+(md?'　&lt;'+md[1]+'/'+md[2]+'&gt;':'')+'</div>'+
+  '<div class="rmeta">'+(editable?'<span class="editable guestline'+(o.guestName?'':' guestempty')+'" tabindex="0" role="button" aria-label="點按輸入貴賓" onclick="editGuest()">':'<span>')+'貴賓：'+esc(o.guestName||'')+'　('+guestM+'+'+guestF+')</span>'+(md?'　&lt;'+md[1]+'/'+md[2]+'&gt;':'')+'</div>'+
   '<div class="rmeta">幹部：('+esc(orderMgrGroup(o))+')'+esc(mgrCode)+'</div>'+
   '<div class="rsep"></div><table>'+
   '<tr><th>品名</th><th class="r">單價</th><th class="r">數</th><th class="r">金額</th></tr>'+
@@ -2732,7 +2746,7 @@ var _lastBillPrintAt=0;
 function printBill(kind){kind='bill'; /* 列印只印結帳單 */
  var o=data.orders.find(function(x){return x.id===window._billOrderId});if(!o)return;
  var _now=Date.now();if(_now-_lastBillPrintAt<1500){toast('剛列印過，請勿連按，避免重複出紙');return;}_lastBillPrintAt=_now;
- $('printArea').innerHTML=receiptHtml(o,kind).replace(/ class="editable"[^>]*?onclick="[^"]*"/g,'');
+ $('printArea').innerHTML=receiptHtml(o,kind).replace(/ class="editable[^"]*"[^>]*?onclick="[^"]*"/g,'');
  window.print();
 }
 function numPad(title,init,cb){
@@ -2758,13 +2772,41 @@ function numPad(title,init,cb){
 
 function confirmModal(title,body,okLabel,fn,onCancel){askModal(title,body,[{label:'返回',back:true,fn:onCancel||null},{label:okLabel,cls:'primary',fn:fn}]);}
 function textModal(title,init,cb){$('modal').innerHTML='<div class="modal"><div class="box"><h3>'+esc(title)+'</h3><label>內容<input id="tmVal" value="'+esc(init)+'" autocomplete="off"></label><p class="formerr" id="tmErr"></p><div class="row"><button class="primary grow" id="tmGo">確定</button><button onclick="closeModal()">取消</button></div></div></div>';setModalKeys(function(e){if(e.key==='Enter'){$('tmGo').click();return true;}if(e.key==='Escape'){closeModal();return true;}return false;});$('tmVal').focus();$('tmVal').select();$('tmGo').onclick=function(){var v=$('tmVal').value.trim();if(!v){$('tmErr').textContent='不能空白';return;}cb(v);};}
-function guardEdit(o,what,fn,returnKind){if(mode!=='admin'){toast('只有會計能修改');return;}if(o.status==='open'){fn();return;}var t=totals(o);confirmModal('回改'+orderStatusText(o.status)+'單','單號 '+esc(o.id.slice(-6))+'｜包廂 '+o.roomNum+'｜狀態「'+orderStatusText(o.status)+'」<br>原應收 '+money2(t.cash)+(o.payment?'｜原實收 '+(recvOf(o)==null?'缺失':money2(recvOf(o)))+'（'+esc(o.payment.method)+'）':'')+'<br>確定要回改「'+esc(what)+'」？會留原值、新值與時間紀錄。','確定回改',fn,returnKind?function(){window._billOrderId=o.id;showBill(returnKind);}:null);}
+function guardEdit(o,what,fn,returnKind){if(mode!=='admin'){toast('只有會計能修改');return;}if(o.status==='open'){fn();return;}var t=totals(o);confirmModal('回改'+orderStatusText(o.status)+'單','單號 '+esc(orderNo(o))+'｜包廂 '+o.roomNum+'｜狀態「'+orderStatusText(o.status)+'」<br>原應收 '+money2(t.cash)+(o.payment?'｜原實收 '+(recvOf(o)==null?'缺失':money2(recvOf(o)))+'（'+esc(o.payment.method)+'）':'')+'<br>確定要回改「'+esc(what)+'」？會留原值、新值與時間紀錄。','確定回改',fn,returnKind?function(){window._billOrderId=o.id;showBill(returnKind);}:null);}
 function afterBillEdit(o,fromModal,log){/* 結帳單改價直接存真實訂單並同步，應收即時重算 */
  closeModal();if(currentRoom)renderRoom();render();
  save('orders',o,log||('結帳單改價 '+o.roomNum)).then(function(){if(fromModal)showBill('bill');else if(currentRoom)renderRoom();render();});
  toast('已改，應收 '+money2(totals(o).cash));}
 function billFromModal(){return !!document.querySelector('#modal .receipt')}
 function restoreOrder(oid){var o=data.orders.find(function(x){return x.id===oid});if(!o)return;if(data.orders.some(function(x){return x.id!==oid&&x.roomNum===o.roomNum&&x.status==='open'})){toast(o.roomNum+' 已有進行中單，不能恢復重複單');return;}confirmModal('恢復取消單','確定把 '+o.roomNum+' 取消單恢復為進行中？會留紀錄。','確定恢復',function(){o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 狀態 已取消 → 進行中（恢復）');o.status='open';var rm=syncRoomForOrder(o);if(rm)save('rooms',rm);save('orders',o,'恢復取消單 '+o.roomNum).then(render);});}
+function editGuest(){
+ var o=data.orders.find(function(x){return x.id===window._billOrderId})||curOrder();
+ if(!o||mode!=='admin'){toast('只有會計能改結帳單');return;}
+ var fromModal=billFromModal();
+ var go=function(){
+  var gm=o.guestMale!=null?o.guestMale:(o.guests&&o.guests.male!=null?o.guests.male:0);
+  var gf=o.guestFemale!=null?o.guestFemale:(o.guests&&o.guests.female!=null?o.guests.female:0);
+  $('modal').innerHTML='<div class="modal"><div class="box"><h3>貴賓｜'+esc(o.roomNum)+'</h3>'+
+  '<label>貴賓名<input id="guestName" value="'+esc(o.guestName||'')+'" autocomplete="off" placeholder="例：王董"></label>'+
+  '<div class="row"><label class="grow">男<input id="guestM" type="number" inputmode="numeric" min="0" value="'+gm+'"></label>'+
+  '<label class="grow">女<input id="guestF" type="number" inputmode="numeric" min="0" value="'+gf+'"></label></div>'+
+  '<p class="formerr" id="guestErr"></p>'+
+  '<div class="row"><button class="primary grow" id="guestGo">確定</button><button id="guestCancel">取消</button></div></div></div>';
+  $('guestCancel').onclick=function(){if(fromModal){window._billOrderId=o.id;showBill('bill');}else closeModal();};
+  setModalKeys(function(e){if(e.key==='Enter'){$('guestGo').click();return true;}if(e.key==='Escape'){$('guestCancel').click();return true;}return false;});
+  $('guestName').focus();
+  $('guestGo').onclick=function(){
+   var name=$('guestName').value.trim(),m=Number($('guestM').value||0),f=Number($('guestF').value||0);
+   if(!isFinite(m)||!isFinite(f)||m<0||f<0||m>999||f>999||Math.round(m)!==m||Math.round(f)!==f){$('guestErr').textContent='人數要是0到999的整數';return;}
+   o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 貴賓 '+(o.guestName||'（未填）')+' → '+(name||'（未填）')+' ('+m+'+'+f+')');
+   o.guestName=name;o.guestMale=m;o.guestFemale=f;
+   closeModal();if(currentRoom)renderRoom();render();
+   save('orders',o,'結帳單貴賓 '+o.roomNum+' '+(name||'未填')+' ('+m+'+'+f+')').then(function(){if(fromModal)showBill('bill');else if(currentRoom)renderRoom();render();});
+   toast('貴賓已存：'+(name||'未填')+' ('+m+'+'+f+')');
+  };
+ };
+ if(o.status==='open')go();else guardEdit(o,'貴賓',go,'bill');
+}
 function editBill(kind,itemId,field){
  var o=data.orders.find(function(x){return x.id===window._billOrderId})||curOrder();
  if(!o||mode!=='admin'){toast('只有會計能改結帳單');return;}
@@ -2890,7 +2932,7 @@ function holdInfo(o,now){if(!o||!o.hold||!o.hold.due)return null;var today=dateO
 function holdSummary(now){var all=(data&&data.orders||[]).filter(function(o){return !!o.hold});var soon=0,over=0;all.forEach(function(o){var h=holdInfo(o,now);if(h&&h.level==='overdue')over++;else if(h&&h.level==='warn')soon++;});return{total:all.length,soon:soon,overdue:over}}
 function holdBadgeHtml(o){var h=holdInfo(o);if(!h)return '';var left=h.remain<0?'已逾期 '+(-h.remain)+' 天':h.remain===0?'今天要回':'剩 '+h.remain+' 天';return '<span class="holdbadge '+(h.level==='ok'?'':h.level)+'">掛單中 · 已掛 '+h.held+' 天'+(h.extensions?' · 已展延 '+h.extensions+' 次':'')+' · '+left+'<br>預計回來 '+fmtTwDate(h.due)+(h.reason?' · '+esc(h.reason):'')+'</span>'}
 function holdOrder(oid){var o=data.orders.find(function(x){return x.id===oid});if(!o||mode!=='admin'){toast('只有會計能掛單');return;}if(o.status!=='open'){toast(o.status==='checked'?'已結帳單不能掛單':'只有進行中單可掛單');return;}if(isSettled(o)){toast('已消帳單不能掛單');return;}var editing=!!o.hold;var overdue=editing&&o.hold.due<dateOnlyStr(Date.now());var baseAt=overdue?Date.now():(editing?o.hold.at:Date.now());var maxDue=addDaysStr(dateOnlyStr(baseAt),7);var defDue=overdue?maxDue:(editing?o.hold.due:maxDue);
- $('modal').innerHTML='<div class="modal"><div class="box"><h3>'+(editing?'修改掛單':'掛單')+'｜包廂 '+o.roomNum+'</h3><p class="muted">單號 '+esc(o.id.slice(-6))+'｜'+orderStatusText(o.status)+'｜'+(overdue?'已逾期，可展延 7 天，最晚 ':'掛單後 7 天內要回，最晚 ')+fmtTwDate(maxDue)+'；掛單時未出包廂公關會結段凍結計時並釋放</p>'+
+ $('modal').innerHTML='<div class="modal"><div class="box"><h3>'+(editing?'修改掛單':'掛單')+'｜包廂 '+o.roomNum+'</h3><p class="muted">單號 '+esc(orderNo(o))+'｜'+orderStatusText(o.status)+'｜'+(overdue?'已逾期，可展延 7 天，最晚 ':'掛單後 7 天內要回，最晚 ')+fmtTwDate(maxDue)+'；掛單時未出包廂公關會結段凍結計時並釋放</p>'+
  '<label>掛單原因 <span class="req">*</span><input id="holdReason" value="'+esc(editing?o.hold.reason:'')+'" placeholder="例如：等客人回來付款" autocomplete="off"></label>'+
  '<div class="holdchips">'+['等客人回來','等幹部確認','等付款','金額待確認'].map(function(r){return '<button type="button" onclick="document.getElementById(\'holdReason\').value=\''+r+'\';document.getElementById(\'holdReason\').focus()">'+r+'</button>'}).join('')+'</div>'+
  '<label>預計回來日期 <span class="req">*</span><input id="holdDue" type="date" value="'+defDue+'" min="'+dateOnlyStr(Date.now())+'" max="'+maxDue+'"></label>'+
@@ -2902,7 +2944,7 @@ function holdOrder(oid){var o=data.orders.find(function(x){return x.id===oid});i
   if(!due){$('holdErr').textContent='請選預計回來日期';$('holdDue').focus();return;}
   if(due<today){$('holdErr').textContent='預計回來日期不能是過去';$('holdDue').focus();return;}
   if(due>maxDue){$('holdErr').textContent=(overdue?'展延最多 7 天':'掛單 7 天內要回')+'，最晚 '+fmtTwDate(maxDue);$('holdDue').focus();return;}
-  confirmModal(editing?'確認修改掛單':'確認掛單','包廂 '+o.roomNum+'｜單號 '+esc(o.id.slice(-6))+'<br>原因：'+esc(reason)+'<br>預計回來：'+fmtTwDate(due)+'（7 天內要回）<br>確定'+(editing?'修改':'掛單')+'？會留紀錄。',editing?'確定修改':'確定掛單',function(){
+  confirmModal(editing?'確認修改掛單':'確認掛單','包廂 '+o.roomNum+'｜單號 '+esc(orderNo(o))+'<br>原因：'+esc(reason)+'<br>預計回來：'+fmtTwDate(due)+'（7 天內要回）<br>確定'+(editing?'修改':'掛單')+'？會留紀錄。',editing?'確定修改':'確定掛單',function(){
    var now=Date.now();o.edits=o.edits||[];o.holdHistory=o.holdHistory||[];
    var frozen=endOpenSegments(o,now);frozen.staffToSave.forEach(function(st){save('staff',st);});
    if(editing){var act=overdue?'展延掛單':'修改掛單';o.edits.push(fmtTwTime(now)+' '+act+' 原因「'+(o.hold.reason||'')+'」→「'+reason+'」 預計回來 '+fmtTwDate(o.hold.due)+' → '+fmtTwDate(due)+(frozen.ended.length?'；凍結未出段 '+frozen.ended.length+' 位':''));o.hold.reason=reason;o.hold.due=due;if(overdue)o.hold.extendedAt=now;o.holdHistory.push({action:act,at:now,reason:reason,due:due});}
@@ -2912,7 +2954,7 @@ function holdOrder(oid){var o=data.orders.find(function(x){return x.id===oid});i
   },function(){holdOrder(oid);});
  };}
 function returnHeldOrder(oid){var o=data.orders.find(function(x){return x.id===oid});if(!o||!o.hold||mode!=='admin'){toast('這張單不在掛單中');return;}if(data.orders.some(function(x){return x.id!==oid&&x.roomNum===o.roomNum&&x.status==='open'})){toast(o.roomNum+' 已有另一張進行中單，不能回單造成重複，請先處理該單');return;}var h=holdInfo(o);
- confirmModal('回單處理','包廂 '+o.roomNum+'｜單號 '+esc(o.id.slice(-6))+'<br>掛單原因：'+esc(o.hold.reason||'')+'<br>已掛 '+h.held+' 天｜預計回來 '+fmtTwDate(h.due)+(h.remain<0?'｜已逾期 '+(-h.remain)+' 天':'')+'<br>確定回來處理？恢復為「'+orderStatusText(o.hold.prevStatus||o.status)+'」，清除掛單並留紀錄。','確定回單',function(){
+ confirmModal('回單處理','包廂 '+o.roomNum+'｜單號 '+esc(orderNo(o))+'<br>掛單原因：'+esc(o.hold.reason||'')+'<br>已掛 '+h.held+' 天｜預計回來 '+fmtTwDate(h.due)+(h.remain<0?'｜已逾期 '+(-h.remain)+' 天':'')+'<br>確定回來處理？恢復為「'+orderStatusText(o.hold.prevStatus||o.status)+'」，清除掛單並留紀錄。','確定回單',function(){
   var now=Date.now(),old=o.hold;o.edits=o.edits||[];o.holdHistory=o.holdHistory||[];
   o.edits.push(fmtTwTime(now)+' 回單 原因「'+(old.reason||'')+'」掛單 '+fmtTwTime(old.at)+' → 回單 '+fmtTwTime(now));
   o.holdHistory.push({action:'回單',at:now,reason:old.reason||'',due:old.due,heldAt:old.at});
@@ -3016,7 +3058,7 @@ function settleOrder(oid){
  if(!o||!canSettle(o)){toast(isSettled(o)?'這張單已消帳，不能重複消帳':'這張單不能消帳');return;}
  var t=totals(o);
  $('modal').innerHTML='<div class="modal"><div class="box"><h3>消帳｜包廂 '+o.roomNum+'</h3>'+
- '<p class="muted">單號 '+esc(o.id.slice(-6))+'｜'+orderStatusText(o.status)+(o.hold?'｜掛單中，消帳後自動回單結清':'')+'<br>原營業日 '+fmtTwDate(o.bizDate)+'｜應收 '+money2(t.cash)+'｜消帳計入今天營業日 '+fmtTwDate(bizDate(Date.now()))+'</p>'+
+ '<p class="muted">單號 '+esc(orderNo(o))+'｜'+orderStatusText(o.status)+(o.hold?'｜掛單中，消帳後自動回單結清':'')+'<br>原營業日 '+fmtTwDate(o.bizDate)+'｜應收 '+money2(t.cash)+'｜消帳計入今天營業日 '+fmtTwDate(bizDate(Date.now()))+'</p>'+
  '<label>消帳方式 <span class="req">*</span><select id="settleMethod">'+['現金','刷卡','幹部代付','招待銷帳'].map(function(m){return '<option>'+m+'</option>'}).join('')+'</select></label>'+
  '<label>實收金額 <span class="req">*</span><input id="settleReceived" type="number" inputmode="numeric" min="0" value="'+settleDefaultReceived(o,'現金')+'"></label>'+
  '<label>消帳原因 <span class="req">*</span><input id="settleReason" placeholder="例如：客人回來付款／幹部代付" autocomplete="off"></label>'+
@@ -3032,7 +3074,7 @@ function settleOrder(oid){
   if(!reason){$('settleErr').textContent='請填消帳原因';$('settleReason').focus();return;}
   if(!handler){$('settleErr').textContent='請填經手人';$('settleHandler').focus();return;}
   var _expRecv=method==='刷卡'?frozen.totals.card:method==='招待銷帳'?0:frozen.totals.cash;
-  confirmModal('確認消帳','包廂 '+o.roomNum+'｜單號 '+esc(o.id.slice(-6))+'<br>方式：'+esc(method)+'｜實收 '+money2(received)+'（應收 '+money2(_expRecv)+'，差額 '+money2(received-_expRecv)+'）<br>原因：'+esc(reason)+'｜經手人：'+esc(handler)+'<br>計入消帳日 '+fmtTwDate(bizDate(Date.now()))+'，原營業日 '+fmtTwDate(o.bizDate)+(o.hold?'<br>掛單自動回單結清':'')+'<br>確定消帳？消帳後不能重複消，會留紀錄。','確定消帳',function(){
+  confirmModal('確認消帳','包廂 '+o.roomNum+'｜單號 '+esc(orderNo(o))+'<br>方式：'+esc(method)+'｜實收 '+money2(received)+'（應收 '+money2(_expRecv)+'，差額 '+money2(received-_expRecv)+'）<br>原因：'+esc(reason)+'｜經手人：'+esc(handler)+'<br>計入消帳日 '+fmtTwDate(bizDate(Date.now()))+'，原營業日 '+fmtTwDate(o.bizDate)+(o.hold?'<br>掛單自動回單結清':'')+'<br>確定消帳？消帳後不能重複消，會留紀錄。','確定消帳',function(){
    var r=applySettlement(o,{method:method,received:received,reason:reason,handler:handler,frozen:frozen});
    if(!r.ok){toast(r.error);render();return;}
    (r.staffToSave||[]).forEach(function(st){api({action:'save',collection:'staff',item:st});});if(r.roomToSave)save('rooms',r.roomToSave);
@@ -3046,7 +3088,7 @@ function cancelSettleOrder(oid){
  if(!o||!isSettled(o)){toast('這張單不在已消帳狀態');return;}
  var st=o.settlement;
  $('modal').innerHTML='<div class="modal"><div class="box"><h3>取消消帳｜包廂 '+o.roomNum+'</h3>'+
- '<p class="muted">單號 '+esc(o.id.slice(-6))+'｜原消帳 '+esc(st.method)+'實收 '+money2(st.received)+'｜消帳日 '+fmtTwDate(st.bizDate)+'｜原營業日 '+fmtTwDate(st.origBizDate||o.bizDate)+'<br>取消後恢復為「'+orderStatusText(st.prevStatus||'open')+'」'+(st.prevHold?'並恢復掛單':'')+'，報表不再計入消帳日。</p>'+
+ '<p class="muted">單號 '+esc(orderNo(o))+'｜原消帳 '+esc(st.method)+'實收 '+money2(st.received)+'｜消帳日 '+fmtTwDate(st.bizDate)+'｜原營業日 '+fmtTwDate(st.origBizDate||o.bizDate)+'<br>取消後恢復為「'+orderStatusText(st.prevStatus||'open')+'」'+(st.prevHold?'並恢復掛單':'')+'，報表不再計入消帳日。</p>'+
  '<label>取消消帳原因 <span class="req">*</span><input id="cancelSettleReason" placeholder="例如：金額填錯" autocomplete="off"></label>'+
  '<label>經手人 <span class="req">*</span><input id="cancelSettleHandler" placeholder="會計姓名" autocomplete="off"></label>'+
  '<p class="formerr" id="cancelSettleErr"></p><div class="row"><button class="primary grow" id="cancelSettleGo">下一步確認</button><button onclick="closeModal()">返回</button></div></div></div>';
@@ -3056,7 +3098,7 @@ function cancelSettleOrder(oid){
   var reason=$('cancelSettleReason').value.trim(),handler=$('cancelSettleHandler').value.trim();
   if(!reason){$('cancelSettleErr').textContent='請填取消消帳原因';$('cancelSettleReason').focus();return;}
   if(!handler){$('cancelSettleErr').textContent='請填經手人';$('cancelSettleHandler').focus();return;}
-  confirmModal('確認取消消帳','包廂 '+o.roomNum+'｜單號 '+esc(o.id.slice(-6))+'<br>原因：'+esc(reason)+'｜經手人：'+esc(handler)+'<br>確定取消消帳？會留紀錄，恢復為「'+orderStatusText(st.prevStatus||'open')+'」。','確定取消消帳',function(){
+  confirmModal('確認取消消帳','包廂 '+o.roomNum+'｜單號 '+esc(orderNo(o))+'<br>原因：'+esc(reason)+'｜經手人：'+esc(handler)+'<br>確定取消消帳？會留紀錄，恢復為「'+orderStatusText(st.prevStatus||'open')+'」。','確定取消消帳',function(){
    var r=cancelSettlement(o,{reason:reason,handler:handler});
    if(!r.ok){toast(r.error);return;}
    (r.staffToSave||[]).forEach(function(st){save('staff',st)});if(r.roomToSave)save('rooms',r.roomToSave);save('orders',o,'取消消帳 '+o.roomNum).then(function(){render();toast('已取消消帳（待同步），恢復'+orderStatusText(o.status)+((r.warnings||[]).length?'；'+r.warnings.join('；'):''));});
@@ -3219,7 +3261,7 @@ function exportReportCsv(){
  var rows=[['計入營業日','原營業日','單號','房號','幹部','幹部組別','付款方式','實收','應收合計','刷卡應收','總節數','商品小計','代支毛額','代支淨額（毛額－折讓）','折讓（上限代支毛額）','招待金額','掛單狀態','掛單原因','預計回來','消帳狀態','消帳日','消帳方式','消帳原因','經手人','依付款方式應收','刷卡加收']];
  reportOrders().forEach(function(o){
   var t=totals(o);
-  rows.push([acctDate(o),o.bizDate,o.id.slice(-6),o.roomNum,o.managerName,orderMgrGroup(o),o.payment?o.payment.method:'',recvOf(o)==null?'':recvOf(o),t.cash,t.card,t.segCount,t.itemSum,t.segGross,t.segSum,t.discount,o.items.filter(function(i){return i.comp}).reduce(function(a,i){return a+intAmt(i.price)*Math.max(0,Math.round(Number(i.qty)||0))},0),o.hold?'掛單中':'',o.hold?o.hold.reason:'',o.hold?o.hold.due:'',isSettled(o)?'已消帳':'',o.settlement?o.settlement.bizDate:'',o.settlement?o.settlement.method:'',o.settlement?o.settlement.reason:'',o.settlement?o.settlement.handler:'',receivableOf(o,t),cardSurchargeOf(o,t)]);
+  rows.push([acctDate(o),o.bizDate,orderNo(o),o.roomNum,o.managerName,orderMgrGroup(o),o.payment?o.payment.method:'',recvOf(o)==null?'':recvOf(o),t.cash,t.card,t.segCount,t.itemSum,t.segGross,t.segSum,t.discount,o.items.filter(function(i){return i.comp}).reduce(function(a,i){return a+intAmt(i.price)*Math.max(0,Math.round(Number(i.qty)||0))},0),o.hold?'掛單中':'',o.hold?o.hold.reason:'',o.hold?o.hold.due:'',isSettled(o)?'已消帳':'',o.settlement?o.settlement.bizDate:'',o.settlement?o.settlement.method:'',o.settlement?o.settlement.reason:'',o.settlement?o.settlement.handler:'',receivableOf(o,t),cardSurchargeOf(o,t)]);
  });
  var csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
  var a=document.createElement('a');
@@ -3579,7 +3621,7 @@ function renderAdmin(){
   var _rng=orderDateRange(orderRange,Date.now(),orderFrom,orderTo);
   html+='<div class="card"><div class="rangechips" role="group" aria-label="日期範圍">'+[['today','今天'],['yesterday','昨天'],['7','近7天'],['30','近30天'],['custom','自訂'],['all','全部']].map(function(x){return '<button class="'+(orderRange===x[0]?'on':'')+'" onclick="setOrderRange(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>'+
    (orderRange==='custom'?'<div class="adminfilter"><label>起日<input type="date" id="orderFrom" value="'+esc(orderFrom||_rng.from)+'" onchange="orderFrom=this.value;orderLimit=50;render()"></label><label>迄日<input type="date" id="orderTo" value="'+esc(orderTo||_rng.to)+'" onchange="orderTo=this.value;orderLimit=50;render()"></label></div>':'')+
-   '<div class="adminfilter"><label>單號查詢（短單號或完整單號，部分也可）<input id="orderNoSearch" value="'+esc(orderNoSearch)+'" placeholder="例如 123456" inputmode="numeric" autocomplete="off" oninput="orderNoSearch=this.value;scheduleSearchRender(\'orderno\',this)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';orderNoSearch=\'\';render();}"></label><label>搜尋房號／幹部／公關／經紀／付款<input id="orderSearch" value="'+esc(orderSearch)+'" placeholder="例如 101、阿明、公關名、經紀公司、刷卡" oninput="orderSearch=this.value;scheduleSearchRender(\'order\',this)" oncompositionstart="this._composing=true" oncompositionend="this._composing=false;orderSearch=this.value;scheduleSearchRender(\'order\',this)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';orderSearch=\'\';render();}"></label>'+
+   '<div class="adminfilter"><label>單號查詢（完整或部分，不打橫線也可）<input id="orderNoSearch" value="'+esc(orderNoSearch)+'" placeholder="例如 20261225-0009-115" autocomplete="off" oninput="orderNoSearch=this.value;scheduleSearchRender(\'orderno\',this)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';orderNoSearch=\'\';render();}"></label><label>搜尋房號／幹部／公關／經紀／付款<input id="orderSearch" value="'+esc(orderSearch)+'" placeholder="例如 101、阿明、公關名、經紀公司、刷卡" oninput="orderSearch=this.value;scheduleSearchRender(\'order\',this)" oncompositionstart="this._composing=true" oncompositionend="this._composing=false;orderSearch=this.value;scheduleSearchRender(\'order\',this)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';orderSearch=\'\';render();}"></label>'+
    '<select id="orderStatus" aria-label="狀態篩選" onchange="orderStatus=this.value;orderLimit=50;render()">'+[['全部','全部狀態'],['unsettled','未消帳'],['hold','掛單中'],['open','進行中'],['checked','已結帳'],['settled','已消帳'],['cancelled','已取消']].map(function(x){
      return '<option value="'+x[0]+'"'+(orderStatus===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'+
    '<select aria-label="排序" onchange="orderSort=this.value;orderLimit=50;render()"><option value="new"'+(orderSort==='new'?' selected':'')+'>最新在前</option><option value="amount"'+(orderSort==='amount'?' selected':'')+'>金額大到小</option><option value="room"'+(orderSort==='room'?' selected':'')+'>包廂號</option></select><button class="primary" onclick="applyOrderFilter()">搜尋</button><button onclick="orderSearch=\'\';orderNoSearch=\'\';orderStatus=\'全部\';orderRange=\'all\';orderFrom=\'\';orderTo=\'\';orderLimit=50;render()\">清除</button></div>'+(function(){var u=data.orders.filter(isUnsettled);return u.length?'<p class="big">未消帳 '+u.length+' 筆，合計 '+money2(u.reduce(function(a,o){return a+totals(o).cash},0))+'</p>':''})()+'<p class="muted">共 '+list.length+' 筆</p>';
@@ -3686,7 +3728,7 @@ function changePin(which){
 }
 var FIELDS={
  staff:[['stageName','藝名（顯示用，沒填顯示姓名）','text'],['name','姓名','text',1],['code','編號','text'],['agencyId','經紀公司','agency'],['idNumber','身分證字號','text'],['secondIdType','第二證件類型','idtype'],['secondIdNumber','第二證件號碼','text'],['phone','電話','tel'],['mobile','手機','tel'],['agent','經紀人','text'],['hourlyRate','一小時報價（幹部報單）','number'],['segRate','每節金額（一小時÷6）','number'],['hire','到職日','date'],['lastWorkDate','最後上班日','date'],['status','狀態','staffstatus'],['note','備註','text']],
- managers:[['name','姓名','text',1],['group','組別（自訂，如A組／B組，沒填＝未分組）','text'],['phone','電話','tel'],['agencyId','所屬經紀公司','agency'],['title','職稱','text'],['hire','到職日','date'],['note','備註','text']],
+ managers:[['name','姓名','text',1],['code','編號（結帳單幹部欄顯示）','text'],['group','組別（自訂，如A組／B組，沒填＝未分組）','text'],['phone','電話','tel'],['agencyId','所屬經紀公司','agency'],['title','職稱','text'],['hire','到職日','date'],['note','備註','text']],
  agencies:[['name','公司名稱','text',1],['contact','聯絡人','text'],['phone','電話','tel'],['note','備註','text']],
  products:[['name','品名','text',1],['price','售價','number',1],['cat','分類','cat'],['cost','成本','number']]
 };
