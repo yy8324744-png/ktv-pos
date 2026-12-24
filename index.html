@@ -585,6 +585,11 @@ td.r,.amt,.reportstat .v,.daystrip b{font-variant-numeric:tabular-nums}
 .psgrouptitle small{font-weight:700;font-size:12px;opacity:.85;margin-left:8px}
 .psgroupsub{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:flex-end;background:#eef6ff;border:1px solid #8aa3c4;border-top:2px solid #17345c;padding:6px 12px;font-size:14px;font-weight:900;color:#17345c;break-before:avoid;page-break-before:avoid}
 .psgroupsub .pssubnet{color:#0b3d91;font-size:17px}
+/* 補印標記：卡紙/斷線重印時每張明顯標補印，避免誤認再付一次 */
+.psreprintbar{background:#c62828;color:#fff;font-size:15px;font-weight:900;letter-spacing:.15em;text-align:center;padding:3px 8px}
+.psreprintbar small{font-size:12px;font-weight:700;letter-spacing:0;margin-left:10px}
+.salarybar label.reprintlabel{flex:0 1 auto;display:flex;align-items:center;gap:6px;min-height:52px;font-weight:900;color:#c62828;cursor:pointer}
+.salarybar label.reprintlabel input{width:24px;height:24px;accent-color:#c62828}
 @media print{@page payslip{size:A4 landscape;margin:8mm}.payslip{page:payslip;width:100%;margin:0 0 3mm}.psgroup{page:payslip;width:100%;margin:0 0 7mm}}
 .quickadd{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.quickadd label{flex:1 1 130px}.quickadd button{min-height:52px}.codepill{display:inline-block;background:var(--blue-soft,#e3edfd);color:var(--blue-d);border-radius:8px;padding:2px 8px;font-weight:900;font-variant-numeric:tabular-nums}
 </style></head><body class="locked">
@@ -2208,7 +2213,8 @@ function salaryHtml(){
   '<button onclick="shiftSalaryWeek(1)">下一週 →</button><button onclick="thisSalaryWeek()">本週</button>'+
   '<label>選任一天跳該週<input type="date" value="'+sum.weekStart+'" onchange="setSalaryWeek(this.value)"></label>'+
   '<button class="primary" onclick="printSalary()">列印薪水表</button>'+
-  '<button onclick="printAllPayslips()">全部列印細長條薪水條（照經紀公司分組）</button>'+
+   '<button onclick="printAllPayslips()">全部列印細長條薪水條（照經紀公司分組）</button>'+
+  '<label class="reprintlabel" title="印到一半卡紙或斷線重印時勾選，每張薪水條會標「補印」與列印時間，金額不變"><input type="checkbox" id="payslipReprint"'+(_payslipReprint?' checked':'')+' onchange="_payslipReprint=this.checked">補印標記</label>'+
   '<button onclick="exportSalaryCsv()">匯出薪水 CSV</button></div>'+
   '<div class="salarywrap"><table class="salarytable"><tr><th>編號</th><th>姓名</th><th>經紀公司</th><th class="r">總節數</th><th class="r">薪水（節×280）</th><th class="r">化妝次數</th><th class="r">化妝費（次×500）</th><th class="r">洗衣費</th><th class="r">實領</th><th>個人薪水條</th></tr>';
  if(!sum.rows.length)h+='<tr><td colspan="10"><div class="emptybox">本週尚無公關資料</div></td></tr>';
@@ -2227,7 +2233,7 @@ function salaryHtml(){
  });
  h+='<tr class="totalrow"><td colspan="3">總計</td><td class="r">'+sum.total.seg+' 節</td><td class="r" data-salary-total-salary>'+money2(sum.total.salary)+'</td>'+
   '<td class="r" data-salary-total-makeup-count>'+sum.total.makeupCount+' 次</td><td class="r" data-salary-total-makeup-fee>'+money2(sum.total.makeupFee)+'</td><td class="r" data-salary-total-laundry>'+money2(sum.total.laundry)+'</td><td class="r" data-salary-total-net>'+money2(sum.total.net)+'</td><td></td></tr>'+
-  '</table></div><p class="muted">化妝次數改完按 Enter 或點其他地方即存入該週；切換週次會讀該週各自次數。每列「列印薪水條」印該位細長條個人薪水條，「全部列印」以經紀公司為單位，同公司連續列在一起、附公司標題與小計，不同公司分開，A4 橫向沿虛線裁切。</p></div>';
+  '</table></div><p class="muted">化妝次數改完按 Enter 或點其他地方即存入該週；切換週次會讀該週各自次數。每列「列印薪水條」印該位細長條個人薪水條，「全部列印」以經紀公司為單位，同公司連續列在一起、附公司標題與小計，不同公司分開，A4 橫向沿虛線裁切。印到一半卡紙／斷線要重印時，先勾「補印標記」再印（可只印某一位），每張會標補印與列印時間，避免誤認再付一次；金額與小計不變。</p></div>';
  return h;
 }
 function updateSalaryTotalsDom(){
@@ -2305,10 +2311,14 @@ function syncSalaryMakeupInputs(){
  });
  if(changed)updateSalaryTotalsDom();
 }
-function payslipHtml(r,sum){
+var _payslipReprint=false,_lastSalaryPrintAt=0;
+function payslipPrintOpts(){return{reprint:!!_payslipReprint,printTime:fmtTwTime(Date.now())};}
+function salaryPrintGuard(){var now=Date.now();if(now-_lastSalaryPrintAt<1500){toast('剛列印過，請勿連按，避免重複批次');return false;}_lastSalaryPrintAt=now;return true;}
+function payslipHtml(r,sum,opts){
  sum=sum||salarySummary(currentSalaryWeek());
  var period=sum.weekStart.slice(0,4)+' '+sum.weekStart.slice(5).replace('-','/')+'～'+sum.weekEnd.slice(5).replace('-','/');
- return '<div class="payslip"><table class="pstable">'+
+ opts=opts||{};
+ return '<div class="payslip">'+(opts.reprint?'<div class="psreprintbar">補印<small>列印時間 '+esc(opts.printTime||'')+'｜金額與原條相同，勿重複付款</small></div>':'')+'<table class="pstable">'+
   '<colgroup><col style="width:7%"><col style="width:6%"><col style="width:8%"><col style="width:10%"><col style="width:11%"><col style="width:6%"><col style="width:10%"><col style="width:10%"><col style="width:7%"><col style="width:11%"><col style="width:7%"><col style="width:7%"></colgroup>'+
   '<tr><th class="pstitle" rowspan="2">個人<br>薪水條</th><th>編號</th><th>姓名</th><th>經紀公司</th><th>週期</th><th>節數</th><th>薪水（節×'+SALARY_SEG_RATE+'）</th><th>化妝（次×'+SALARY_MAKEUP_RATE+'）</th><th>洗衣費</th><th>實領</th><th>本人簽名</th><th>會計簽名</th></tr>'+
   '<tr><td><b>'+esc(r.code||'—')+'</b></td><td class="pswrap"><b>'+esc(r.name)+'</b></td><td class="pswrap">'+esc(r.agencyName)+(r.inferred?'<br><small>舊段推算</small>':'')+'</td>'+
@@ -2319,14 +2329,15 @@ function payslipHtml(r,sum){
   '<td class="psnetcell'+(r.net<0?' negnet':'')+'"><b>'+money2(r.net)+'</b>'+(r.net<0?'<br><small>實領為負，請確認</small>':'')+'</td>'+
   '<td class="pssigncell"></td><td class="pssigncell"></td></tr></table></div>';
 }
-function payslipsHtml(sum){
+function payslipsHtml(sum,opts){
+ opts=opts||{};
  sum=sum||salarySummary(currentSalaryWeek());
  /* 以經紀公司為單位：同公司連續列在一起，公司標題列＋小計，不同公司分開（間距隔開） */
  var period=fmtTwDate(sum.weekStart)+'～'+fmtTwDate(sum.weekEnd);
  return (sum.groups||[]).map(function(g){
   var h='<div class="psgroup" data-psgroup="'+esc(g.key)+'">'+
-   '<div class="psgrouptitle">'+esc(g.agencyName)+'<small>'+g.rows.length+' 人｜週期 '+esc(period)+(g.inferred?'｜含舊段推算':'')+'</small></div>';
-  h+=g.rows.map(function(r){return payslipHtml(r,sum)}).join('');
+    '<div class="psgrouptitle">'+esc(g.agencyName)+(opts.reprint?'（補印）':'')+'<small>'+g.rows.length+' 人｜週期 '+esc(period)+(g.inferred?'｜含舊段推算':'')+(opts.reprint?'｜補印列印時間 '+esc(opts.printTime||''):'')+'</small></div>';
+  h+=g.rows.map(function(r){return payslipHtml(r,sum,opts)}).join('');
   h+='<div class="psgroupsub"><span>'+esc(g.agencyName)+' 小計</span>'+
    '<span>'+g.seg+' 節</span><span>薪水 '+money2(g.salary)+'</span>'+
    '<span>化妝 '+g.makeupCount+' 次 -'+money2(g.makeupFee)+'</span>'+
@@ -2342,7 +2353,8 @@ function printPayslip(el){
  var key=el&&el.getAttribute?el.getAttribute('data-payslip-key'):String(el||'');
  var r=sum.rows.find(function(x){return x.key===key});
  if(!r){toast('找不到這位公關的薪水資料，請重新整理');return;}
- $('printArea').innerHTML=payslipHtml(r,sum);
+ if(!salaryPrintGuard())return;
+ $('printArea').innerHTML=payslipHtml(r,sum,payslipPrintOpts());
  window.print();
 }
 function printAllPayslips(){
@@ -2350,12 +2362,14 @@ function printAllPayslips(){
  syncSalaryMakeupInputs();
  var sum=salarySummary(currentSalaryWeek());
  if(!sum.rows.length){toast('本週尚無公關資料，沒有薪水條可印');return;}
- $('printArea').innerHTML=payslipsHtml(sum);
+ if(!salaryPrintGuard())return;
+ $('printArea').innerHTML=payslipsHtml(sum,payslipPrintOpts());
  window.print();
 }
 function printSalary(){
  if(mode!=='admin'){toast('只有會計能列印薪水表');return;}
  syncSalaryMakeupInputs();
+ if(!salaryPrintGuard())return;
  $('printArea').innerHTML=salaryPrintHtml();
  window.print();
 }
