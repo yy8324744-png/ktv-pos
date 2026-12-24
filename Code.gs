@@ -12,7 +12,7 @@ function doPost(e){
   try{
     var body=JSON.parse(e.postData.contents||'{}');
     var action=body.action||'';
-    ensureSheets_(); seed_();
+    ensureInit_(); /* 已初始化跳過建表/種子掃描，登入不再每次掃試算表 */
     if(action==='initPin'){
       if(getCfg_('adminHash')) return json_({ok:false,error:'密碼已設定'});
       if(!body.pin||String(body.pin).length<4) return json_({ok:false,error:'密碼至少4碼'});
@@ -23,7 +23,11 @@ function doPost(e){
     var sess=checkSession_(body.token);
     if(action==='logout'){ if(sess) deleteSession_(body.token); return json_({ok:true}); }
     if(!sess) return json_({ok:false,error:'登入已過期，請重新登入',expired:true});
-    if(action==='getState') return json_({ok:true,role:sess.role,data:stateFor_(sess.role)});
+    if(action==='getState') return json_({ok:true,role:sess.role,data:stateFor_(sess.role,!!body.lite)});
+    if(action==='getFull'){
+      if(sess.role!=='admin') return json_({ok:false,error:'只有管理員可讀完整資料'});
+      return json_({ok:true,role:sess.role,data:stateFor_(sess.role,false)});
+    }
     /* 看台帳號真唯讀：除 getState/logout 外全部拒絕（save/remove/batch/changePin） */
     if(sess.role==='viewer') return json_({ok:false,error:'看台帳號只能看，不能修改'});
     if(action==='changePin'){
@@ -63,7 +67,7 @@ function login_(body){
   var token=Utilities.getUuid()+Utilities.getUuid();
   var sh=sheet_('sessions'); sh.appendRow([token,role,String(now+8*3600000)]);
   addLog_(role,'登入成功');
-  return json_({ok:true,token:token,role:role,data:stateFor_(role)});
+  return json_({ok:true,token:token,role:role,data:stateFor_(role,role==='admin')}); /* 會計登入第一段只回包廂牆必需，舊單/logs 背景補 */
 }
 function checkSession_(token){
   if(!token) return null;
@@ -71,7 +75,7 @@ function checkSession_(token){
   for(var i=1;i<rows.length;i++){
     if(rows[i][0]===token){
       if(Number(rows[i][2])<Date.now()){ sh.deleteRow(i+1); return null; }
-      sh.getRange(i+1,3).setValue(String(Date.now()+8*3600000));
+      if(Number(rows[i][2])-Date.now()<3600000)sh.getRange(i+1,3).setValue(String(Date.now()+8*3600000)); /* 不每次寫試算表延長 */
       return {role:rows[i][1]};
     }
   }
@@ -180,7 +184,7 @@ function prepareSave_(sess,col,item,baseV,simOrders){
   }
   if(col==='staff'&&sess.role!=='admin'){
     if(!old) return {error:'只有管理員可新增人員'};
-    item={id:old.id,name:old.name,phone:old.phone,agencyId:old.agencyId,agent:old.agent,hire:old.hire,note:old.note,active:old.active,demo:old.demo,status:item.status,currentRoomId:item.currentRoomId||''};
+    item={id:old.id,name:old.name,stageName:old.stageName||'',code:old.code||'',phone:old.phone,agencyId:old.agencyId,agent:old.agent,hire:old.hire,note:old.note,active:old.active,demo:old.demo,status:item.status,currentRoomId:item.currentRoomId||''};
   }
   if(col==='orders'&&sess.role!=='admin'){
     if(old&&JSON.stringify(old.cadreBill||null)!==JSON.stringify(item.cadreBill||null))
@@ -271,19 +275,31 @@ function viewerState_(){
     if(!o) return {num:r.num,status:'空包廂',managerName:'',openedAt:null,staff:[]};
     var list=(o.segments||[]).filter(function(sg){return !sg.end}).map(function(sg){
       var st=sg.staffId?staffById[sg.staffId]:null;
-      return {name:sg.name||(st?st.name:''),code:sg.code||(st?st.code||'':''),type:sg.type||'',start:sg.start||null};
+      return {name:(st&&st.stageName&&String(st.stageName).trim())?String(st.stageName).trim():((sg.stageName&&String(sg.stageName).trim())?String(sg.stageName).trim():(sg.name||(st?st.name:''))),code:sg.code||(st?st.code||'':''),type:sg.type||'',start:sg.start||null};
     });
     return {num:r.num,status:'使用中',managerName:o.managerName||'',openedAt:o.openedAt||null,staff:list};
   });
   return {rooms:out};
 }
-function stateFor_(role){
+function stateFor_(role,lite){
   if(role==='viewer') return viewerState_();
   var data={};
+  if(lite&&role==='admin'){
+    /* 第一段：包廂牆必需。訂單只回進行中＋近14天＋掛單，logs 不回；舊單第二段 getFull 補 */
+    ['rooms','managers','staff','agencies','products'].forEach(function(c){ data[c]=readItems_(c); });
+    var cutoff=Date.now()-14*86400000;
+    data.orders=readItems_('orders').filter(function(o){
+      if(o.status==='open'||o.hold)return true;
+      var t=Number(o.closedAt||o.settledAt||o.openedAt||o.createdAt||0);
+      return t>=cutoff;
+    });
+    data.logs=[];data._lite=true;
+    return data;
+  }
   COLLECTIONS.forEach(function(c){ data[c]=readItems_(c); });
   if(role!=='admin'){
     data.managers=data.managers.map(function(m){return{id:m.id,name:m.name,active:m.active};});
-    data.staff=data.staff.map(function(s){return{id:s.id,name:s.name,active:s.active,status:s.status,currentRoomId:s.currentRoomId||''};});
+    data.staff=data.staff.map(function(s){return{id:s.id,name:s.name,stageName:s.stageName||'',code:s.code||'',active:s.active,status:s.status,currentRoomId:s.currentRoomId||''};});
     data.agencies=[];
     data.logs=[];
     data.orders=data.orders.map(function(o){ var c=JSON.parse(JSON.stringify(o)); delete c.edits; delete c.backendNote; return c; });
@@ -306,13 +322,21 @@ function seed_(){
   prods.forEach(function(p,i){upsert_('products',{id:'p'+(i+1),name:p[0],price:p[1],cat:p[2],custom:p[0]==='外買',active:true,cost:''});});
   setCfg_('seeded','1');
 }
-function ss_(){ return SpreadsheetApp.openById(SPREADSHEET_ID); }
+var _ss=null;function ss_(){ if(!_ss)_ss=SpreadsheetApp.openById(SPREADSHEET_ID); return _ss; }
 function sheet_(name){
   var ss=ss_(); var sh=ss.getSheetByName(name);
   if(!sh){ sh=ss.insertSheet(name); sh.appendRow(name==='設定'?['key','value']:name==='sessions'?['token','role','expiry']:name==='processed'?['qid','time']:['id','json']); }
   return sh;
 }
 function ensureSheets_(){ sheet_('設定'); sheet_('sessions'); sheet_('processed'); COLLECTIONS.forEach(sheet_); }
+function ensureInit_(){
+  try{
+    var props=PropertiesService.getScriptProperties();
+    if(props.getProperty('ktvInitV1')==='1')return;
+    ensureSheets_(); seed_();
+    props.setProperty('ktvInitV1','1');
+  }catch(e){ ensureSheets_(); seed_(); }
+}
 function readItems_(col){
   var rows=sheet_(col).getDataRange().getValues(); var out=[];
   for(var i=1;i<rows.length;i++){ try{ out.push(JSON.parse(rows[i][1])); }catch(e){} }
@@ -332,15 +356,17 @@ function deleteItem_(col,id){
   var sh=sheet_(col); var rows=sh.getDataRange().getValues();
   for(var i=1;i<rows.length;i++) if(rows[i][0]===id){ sh.deleteRow(i+1); return; }
 }
+var _cfgRows=null; /* 設定分頁一次讀、整支請求共用，不再每個值掃一次 */
+function cfgRows_(){ if(!_cfgRows)_cfgRows=sheet_('設定').getDataRange().getValues(); return _cfgRows; }
 function getCfg_(key){
-  var rows=sheet_('設定').getDataRange().getValues();
+  var rows=cfgRows_();
   for(var i=1;i<rows.length;i++) if(rows[i][0]===key) return rows[i][1];
   return '';
 }
 function setCfg_(key,val){
-  var sh=sheet_('設定'); var rows=sh.getDataRange().getValues();
-  for(var i=1;i<rows.length;i++) if(rows[i][0]===key){ sh.getRange(i+1,2).setValue(val); return; }
-  sh.appendRow([key,val]);
+  var sh=sheet_('設定'); var rows=cfgRows_();
+  for(var i=1;i<rows.length;i++) if(rows[i][0]===key){ sh.getRange(i+1,2).setValue(val); rows[i][1]=val; return; }
+  sh.appendRow([key,val]); rows.push([key,val]);
 }
 function hash_(salt,pin){
   var bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,salt+':'+pin,Utilities.Charset.UTF_8);
@@ -356,7 +382,8 @@ function checkPin_(role,pin){
   return !!h&&hash_(salt,pin)===h;
 }
 function addLog_(role,text){
-  upsert_('logs',{id:'l'+Date.now()+Math.floor(Math.random()*999),time:new Date().toISOString(),role:role,text:text});
+  var item={id:'l'+Date.now()+Math.floor(Math.random()*999999),time:new Date().toISOString(),role:role,text:text};
+  sheet_('logs').appendRow([item.id,JSON.stringify(item)]); /* 直接附加，不掃全表找舊 id */
 }
 function json_(obj){
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
