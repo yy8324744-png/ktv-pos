@@ -773,6 +773,29 @@ h3{font-size:16px;margin:0 0 6px}
  .room .st,.vroom .vst{font-size:10px;padding:1px 6px;gap:3px}
  .room .st::before{width:5px;height:5px}
 }
+
+/* 手機下拉選單：非急迫入口收進「選單 ▾」，平板電腦維持原導覽列 */
+.navmobile{display:none}
+@media(max-width:699px){
+ .biz{display:none}
+ body.admin #logoutBtn{display:none}
+ .mainnav{display:block!important;padding:3px}
+ .navfull{display:none!important}
+ .navmobile{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:relative}
+ .navmobile>button{min-height:40px!important;font-size:16px;font-weight:800;border-radius:10px}
+ .menupanel{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:min(240px,80vw);
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;
+  box-shadow:0 16px 40px rgba(23,35,59,.28)}
+ .menupanel.open{display:grid;gap:4px}
+ .menupanel button{min-height:48px;font-size:17px;font-weight:800;text-align:left;padding:8px 16px;border-radius:10px;background:transparent;border-color:transparent;color:var(--ink)}
+ .menupanel button.on{background:var(--blue);color:#fff}
+ .menupanel button.menulogout{color:var(--red,#c0392b)}
+ .acctstrip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center}
+ .acctstrip::-webkit-scrollbar{display:none}
+ .acctstrip .stat,.acctstrip button{white-space:nowrap;font-size:12px;padding:3px 8px}
+ .acctstrip .stat b{font-size:13px}
+ .acctstrip .stripdesk{display:none!important}
+}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1287,6 +1310,10 @@ function renderViewer(){
   }).join('')+'</div>';
  setHtml($('main'),html);
 }
+function toggleMobileMenu(ev){if(ev)ev.stopPropagation();var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(!p)return;var open=p.classList.toggle('open');if(b)b.setAttribute('aria-expanded',open?'true':'false');}
+function closeMobileMenu(){var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(p)p.classList.remove('open');if(b)b.setAttribute('aria-expanded','false');}
+document.addEventListener('click',function(e){var p=$('mobileMenuPanel');if(p&&p.classList.contains('open')&&!e.target.closest('.navmobile'))closeMobileMenu();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMobileMenu();});
 function render(){
  document.body.className=mode==='admin'?'admin':mode==='viewer'?'viewer':'locked';
  var ap=$('authPill');if(ap){ap.textContent=_verifying?'驗證中…':'';ap.style.display=_verifying?'':'none';}
@@ -1299,8 +1326,20 @@ function render(){
  var tabs=[['rooms','包廂'],['report','報表'],['backend','後台'],['pin','改密碼']];
  var cur=(adminTab==='orders'||adminTab==='staff'||adminTab==='managers'||adminTab==='agencies'||adminTab==='products'||adminTab==='logs')?'backend':adminTab;
  if(['orders','staff','managers','agencies','products'].indexOf(adminTab)>=0)lastBackendTab=adminTab;
- setHtml($('mainnav'),mode!=='admin'?'':tabs.map(function(t){
-  var hs=(t[0]==='backend'&&data)?holdSummary():null;var badge=hs&&hs.overdue?'（掛單逾期'+hs.overdue+'）':hs&&hs.soon?'（掛單快到期'+hs.soon+'）':'';return '<button class="'+(cur===t[0]?'on':'')+'" onclick="switchSection(\''+t[0]+'\')"><b>'+t[1]+badge+'</b></button>'}).join(''));
+ var holdBadge='';if(data){var hs0=holdSummary();holdBadge=hs0.overdue?'（掛單逾期'+hs0.overdue+'）':hs0.soon?'（掛單快到期'+hs0.soon+'）':'';}
+ setHtml($('mainnav'),mode!=='admin'?'':
+  '<div class="navfull" style="display:contents">'+tabs.map(function(t){
+   return '<button class="'+(cur===t[0]?'on':'')+'" onclick="switchSection(\''+t[0]+'\')"><b>'+t[1]+(t[0]==='backend'?holdBadge:'')+'</b></button>'}).join('')+'</div>'
+  +'<div class="navmobile"><button class="'+(cur==='rooms'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'rooms\')"><b>包廂</b></button>'
+  +'<button id="mobileMenuBtn" class="'+(cur!=='rooms'?'on':'')+'" aria-haspopup="true" aria-expanded="false" onclick="toggleMobileMenu(event)"><b>選單 ▾</b></button>'
+  +'<div class="menupanel" id="mobileMenuPanel">'
+  +'<button class="'+(cur==='report'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'report\')">報表</button>'
+  +'<button class="'+(cur==='backend'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'backend\')">後台'+holdBadge+'</button>'
+  +'<button class="'+(cur==='pin'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'pin\')">改密碼</button>'
+  +'<button onclick="closeMobileMenu();showHandover()">交班</button>'
+  +'<button onclick="closeMobileMenu();adminTab=\'report\';render()">日帳</button>'
+  +'<button class="menulogout" onclick="closeMobileMenu();lock()">登出</button>'
+  +'</div></div>');
  var sub='';
  if(mode==='admin'&&cur==='backend'){
   sub=[['orders','單據'],['staff','公關'],['managers','幹部'],['agencies','經紀公司'],['products','菜品']].map(function(t){
@@ -1398,7 +1437,7 @@ function renderRooms(){
  var strip='<div class="acctstrip"><span class="stat">使用中 <b>'+openOrders.length+'</b> 間 · 進行中 <b>'+money2(openOrders.reduce(function(a,o){return a+totals(o).cash},0))+'</b></span>'
   +(unsettled.length?'<button onclick="adminTab=\'orders\';orderStatus=\'unsettled\';orderRange=\'all\';orderLimit=50;render()">未消帳 '+unsettled.length+' 筆 · '+money2(unsettled.reduce(function(a,o){return a+totals(o).cash},0))+'</button>':'<span class="stat">未消帳 <b>0</b> 筆</span>')
   +(hs.total?'<button class="'+(hs.overdue?'overdue':hs.soon?'warn':'')+'" onclick="adminTab=\'orders\';orderStatus=\'hold\';orderRange=\'all\';orderLimit=50;render()">掛單 '+hs.total+' 筆'+(hs.overdue?' · 逾期 '+hs.overdue:hs.soon?' · 快到期 '+hs.soon:'')+'</button>':'')
-  +'<button class="primary" onclick="quickAddStaff()">＋新增公關</button><button onclick="showHandover()">交班</button><button onclick="adminTab=\'report\';render()">日帳</button></div>';
+  +'<button class="primary" onclick="quickAddStaff()">＋新增公關</button><button class="stripdesk" onclick="showHandover()">交班</button><button class="stripdesk" onclick="adminTab=\'report\';render()">日帳</button></div>';
  var html=strip+'<div class="rooms">'+list.map(function(r){
   var o=activeOrder(r.id),st=roomStatus(r);
   var holdOrder=o&&o.hold?o:data.orders.find(function(x){return (x.roomId===r.id||x.roomNum===r.num)&&x.hold});
