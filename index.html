@@ -1112,6 +1112,42 @@ td,th{padding:calc(var(--gap) + 3px) calc(var(--gap) + 4px)}
 @media(min-width:1280px) and (orientation:landscape){.roommain .staffgrid{grid-template-columns:repeat(4,1fr)}}
 .chips{gap:var(--gap)}.chips button{min-height:var(--btn);font-size:var(--fs)}
 @media print{#toast,#radioBanner,#updateBanner,.modal{display:none!important}}
+
+/* ===== 下拉選單定案（2026-12-24）：手機/平板/電腦頂部只留「包廂」+「選單 ▾」 =====
+   舊版只在 <=699px 顯示 .navmobile，>=700px 把它藏掉改完整導覽，
+   平板（尤其 APK 橫向）根本看不到選單。以下為最後一層，覆蓋前面所有尺寸規則。 */
+.modewrap{position:relative;z-index:80;overflow:visible}
+.mainnav{display:block!important;overflow:visible}
+.navfull{display:none!important}
+.navmobile{display:grid!important;grid-template-columns:1fr 1fr;gap:var(--gap);position:relative}
+.navmobile>button{min-height:clamp(46px,calc(42px + 1.03vw),56px)!important;font-size:clamp(16px,calc(14px + .51vw),19px);font-weight:900;border-radius:calc(var(--rad) - 3px)}
+.menupanel{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:90;
+ width:min(300px,calc(100vw - 16px));max-height:calc(var(--vvh,100dvh) - 140px);overflow-y:auto;overscroll-behavior:contain;
+ background:var(--surface);border:1px solid var(--line);border-radius:var(--rad);padding:6px;
+ box-shadow:0 18px 44px rgba(23,35,59,.30)}
+.menupanel.open{display:grid;gap:4px}
+.menupanel button{min-height:54px;font-size:clamp(17px,calc(15px + .51vw),19px);font-weight:800;text-align:left;
+ padding:10px 16px;border-radius:calc(var(--rad) - 4px);background:transparent;border:1px solid transparent;color:var(--ink);cursor:pointer}
+.menupanel button:hover{background:var(--surface2,#eef2f8)}
+.menupanel button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.menupanel button.menulogout{color:var(--red,#c0392b)}
+body.admin #logoutBtn{display:none!important}
+.acctstrip .stripdesk{display:none!important}
+@media print{.navmobile,.menupanel{display:none!important}}
+
+/* ===== 包廂卡縮小加密（小先行比例）＋選幹部格子（2026-12-24） =====
+   手機5欄基準，平板直/橫同比例放大只加字不加高；橫向5欄x4列一屏不滑。
+   高度用 vh 封頂：平板橫向800高，頂欄約120，4列x92+間距約390，遠在一屏內。 */
+.rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr)!important;gap:clamp(4px,1.03vw,8px)!important}
+.room,.vroom,.skel div{min-height:clamp(62px,11vh,92px)!important;padding:6px 8px!important}
+.room .num,.vroom .vnum{font-size:clamp(20px,3.2vw,30px)!important;line-height:1.05}
+.room .mgr,.vroom .vmgr{font-size:clamp(11px,1.4vw,13px)!important;min-height:1.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .meta,.vroom .vmeta,.vroom .vstaff{font-size:clamp(11px,1.4vw,13px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .st,.vroom .vst{font-size:11px!important;padding:1px 6px;flex:none;white-space:nowrap}
+@media(max-width:699px){.room,.vroom,.skel div{min-height:62px!important}.room .num,.vroom .vnum{font-size:20px!important}}
+.mgrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--gap);margin:10px 0}
+.mgrgrid button{min-height:56px;font-size:18px;font-weight:900;border-radius:calc(var(--rad) - 3px)}
+.acctstrip{display:none!important}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1122,7 +1158,7 @@ td,th{padding:calc(var(--gap) + 3px) calc(var(--gap) + 4px)}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261224-2313'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261224-2335'; /* 改版只改這行：日期-時間，越大越新 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -1658,8 +1694,9 @@ function renderViewer(){
   }).join('')+'</div>';
  setHtml($('main'),html);
 }
-function toggleMobileMenu(ev){if(ev)ev.stopPropagation();var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(!p)return;var open=p.classList.toggle('open');if(b)b.setAttribute('aria-expanded',open?'true':'false');}
-function closeMobileMenu(){var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(p)p.classList.remove('open');if(b)b.setAttribute('aria-expanded','false');}
+var _menuOpen=false; /* 選單開著的狀態存變數，render 重繪後還原，不被3秒更新關掉 */
+function toggleMobileMenu(ev){if(ev)ev.stopPropagation();_menuOpen=!_menuOpen;var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(p)p.classList.toggle('open',_menuOpen);if(b)b.setAttribute('aria-expanded',_menuOpen?'true':'false');}
+function closeMobileMenu(){_menuOpen=false;var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(p)p.classList.remove('open');if(b)b.setAttribute('aria-expanded','false');}
 document.addEventListener('click',function(e){var p=$('mobileMenuPanel');if(p&&p.classList.contains('open')&&!e.target.closest('.navmobile'))closeMobileMenu();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMobileMenu();});
 function render(){
@@ -1679,11 +1716,12 @@ function render(){
   '<div class="navfull" style="display:contents">'+tabs.map(function(t){
    return '<button class="'+(cur===t[0]?'on':'')+'" onclick="switchSection(\''+t[0]+'\')"><b>'+t[1]+(t[0]==='backend'?holdBadge:'')+'</b></button>'}).join('')+'</div>'
   +'<div class="navmobile"><button class="'+(cur==='rooms'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'rooms\')"><b>包廂</b></button>'
-  +'<button id="mobileMenuBtn" class="'+(cur!=='rooms'?'on':'')+'" aria-haspopup="true" aria-expanded="false" onclick="toggleMobileMenu(event)"><b>選單 ▾</b></button>'
-  +'<div class="menupanel" id="mobileMenuPanel">'
+  +'<button id="mobileMenuBtn" class="'+(cur!=='rooms'?'on':'')+'" aria-haspopup="true" aria-expanded="'+(_menuOpen?'true':'false')+'" onclick="toggleMobileMenu(event)"><b>選單 ▾</b></button>'
+  +'<div class="menupanel'+(_menuOpen?' open':'')+'" id="mobileMenuPanel">'
   +'<button class="'+(cur==='report'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'report\')">報表</button>'
   +'<button class="'+(cur==='backend'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'backend\')">後台'+holdBadge+'</button>'
   +'<button class="'+(cur==='pin'?'on':'')+'" onclick="closeMobileMenu();switchSection(\'pin\')">改密碼</button>'
+  +'<button onclick="closeMobileMenu();quickAddStaff()">＋新增公關</button>'
   +'<button onclick="closeMobileMenu();showHandover()">交班</button>'
   +'<button onclick="closeMobileMenu();adminTab=\'report\';render()">日帳</button>'
   +'<button class="menulogout" onclick="closeMobileMenu();lock()">登出</button>'
@@ -1780,13 +1818,7 @@ function renderRooms(){
   setHtml($('main'),h);return;
  }
  var list=data.rooms.slice().sort(function(a,b){return a.num-b.num});
- var openOrders=data.orders.filter(function(x){return x.status==='open'});
- var unsettled=data.orders.filter(isUnsettled),hs=holdSummary();
- var strip='<div class="acctstrip"><span class="stat">使用中 <b>'+openOrders.length+'</b> 間 · 進行中 <b>'+money2(openOrders.reduce(function(a,o){return a+totals(o).cash},0))+'</b></span>'
-  +(unsettled.length?'<button onclick="adminTab=\'orders\';orderStatus=\'unsettled\';orderRange=\'all\';orderLimit=50;render()">未消帳 '+unsettled.length+' 筆 · '+money2(unsettled.reduce(function(a,o){return a+totals(o).cash},0))+'</button>':'<span class="stat">未消帳 <b>0</b> 筆</span>')
-  +(hs.total?'<button class="'+(hs.overdue?'overdue':hs.soon?'warn':'')+'" onclick="adminTab=\'orders\';orderStatus=\'hold\';orderRange=\'all\';orderLimit=50;render()">掛單 '+hs.total+' 筆'+(hs.overdue?' · 逾期 '+hs.overdue:hs.soon?' · 快到期 '+hs.soon:'')+'</button>':'')
-  +'<button class="primary" onclick="quickAddStaff()">＋新增公關</button><button class="stripdesk" onclick="showHandover()">交班</button><button class="stripdesk" onclick="adminTab=\'report\';render()">日帳</button></div>';
- var html=strip+'<div class="rooms">'+list.map(function(r){
+ var html='<div class="rooms">'+list.map(function(r){
   var o=activeOrder(r.id),st=roomStatus(r);
   var holdOrder=o&&o.hold?o:data.orders.find(function(x){return (x.roomId===r.id||x.roomNum===r.num)&&x.hold});
   var dupN=data.orders.filter(function(x){return x.roomNum===r.num&&x.status==='open'}).length;
@@ -1924,106 +1956,38 @@ function openRoom(id){
  if(!canOperate()){toast('請先登入會計');return;}
  currentRoom=id;dishCat='全部';adminTab='rooms';view='rooms';
  roomTab='overview';renderRoom(false);
+ if(!activeOrder(id))openManagerPrompt(); /* 空包廂點下去先選已開戶幹部，沒幹部不能開、不能進公關 */
 }
 var _openingRoom=false;
+/* 開包廂只能選後台已開戶幹部（active），不自由輸入、不現場建幹部；新幹部先到後台「幹部」開戶 */
 function openManagerPrompt(){
  var r=data.rooms.find(function(x){return x.id===currentRoom});
  if(!r||activeOrder(r.id)||!canOperate())return;
  var managers=data.managers.filter(function(m){return m.active});
- $('modal').innerHTML='<div class="modal"><div class="box"><h2>開包廂 '+r.num+'</h2>'+
- '<label for="openMgrName">幹部姓名</label>'+
- '<input class="openmgr-input" id="openMgrName" type="text" placeholder="輸入幹部姓名" autocomplete="off" enterkeyhint="go">'+
- '<p class="openmgr-hint" id="openMgrHint">先輸入幹部，才能開包廂</p>'+
- (managers.length?'<div class="openmgr-quick"><label>快速選擇</label><div class="chips">'+
-  managers.map(function(m,i){return '<button type="button" onclick="pickOpenManager('+i+')">'+esc(m.name)+'</button>'}).join('')+
-  '</div></div>':'')+
- '<div class="row openmgr-actions"><button class="primary grow needinput" id="openMgrGo" data-busy="開單中…" onclick="confirmOpenRoom()">開包廂</button>'+
- '<button onclick="cancelOpenRoom()">取消</button></div></div></div>';
- var input=$('openMgrName');
- input.addEventListener('input',updateOpenManagerState);
- input.addEventListener('keydown',function(e){
-  if(e.isComposing||e.keyCode===229)return;
-  if(e.key==='Enter'){e.preventDefault();confirmOpenRoom();}
- });
- setModalKeys(function(e){
-  if(e.key==='Escape'){cancelOpenRoom();return true;}
-  if(e.key==='Enter'&&document.activeElement!==input){confirmOpenRoom();return true;}
-  return false;
- });
- input.focus();
+ $('modal').innerHTML='<div class="modal"><div class="box"><h2>開包廂 '+r.num+' · 選幹部</h2>'
+ +(managers.length
+   ?'<p class="openmgr-hint">點幹部就開包廂</p><div class="mgrgrid">'
+    +managers.map(function(m){return '<button type="button" onclick="confirmOpenManager(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')
+    +'</div>'
+   :'<p class="openmgr-hint err">還沒有已開戶的幹部。先到後台「幹部」開戶，才能開包廂。</p>'
+    +'<div class="row"><button class="primary grow" onclick="goManagerAccounts()">去後台幹部開戶</button></div>')
+ +'<div class="row openmgr-actions"><button class="grow" onclick="cancelOpenRoom()">取消</button></div></div></div>';
+ setModalKeys(function(e){if(e.key==='Escape'){cancelOpenRoom();return true;}return false;});
 }
-function updateOpenManagerState(){
- var input=$('openMgrName'),go=$('openMgrGo'),hint=$('openMgrHint');
- if(!input||!go)return;
- var name=input.value.trim();
- go.disabled=_openingRoom;
- go.classList.toggle('needinput',!name);
- if(name){input.classList.remove('err');if(hint)hint.classList.remove('err');}
- if(_openingRoom){go.classList.add('busy');go.textContent='開單中…';}
- else{go.classList.remove('busy');go.textContent='開包廂';}
- if(hint&&!(hint.classList.contains('err')&&!name))
-  hint.textContent=name?'幹部：'+name+'，按「開包廂」或 Enter':'先輸入幹部，才能開包廂';
-}
-function pickOpenManager(i){
- var managers=data.managers.filter(function(m){return m.active});
- var input=$('openMgrName');
- if(!managers[i]||!input)return;
- input.value=managers[i].name;updateOpenManagerState();input.focus();
-}
+function goManagerAccounts(){closeModal();currentRoom=null;$('overlay').innerHTML='';adminTab='managers';view='admin';render();}
 function cancelOpenRoom(){closeModal();closeRoom();}
-function confirmOpenRoom(force){
+function confirmOpenManager(mid,force){
  if(_openingRoom)return;
- var input=$('openMgrName'),name=input?input.value.trim():'';
  var room=data.rooms.find(function(x){return x.id===currentRoom});
+ var manager=data.managers.find(function(m){return m.id===mid&&m.active});
+ if(!manager){toast('這位幹部未開戶或已停用，不能開包廂');openManagerPrompt();return;}
  if(room&&activeOrder(room.id)){toast(room.num+' 已有進行中訂單，不能重複開單');closeModal();roomTab='overview';renderRoom(false);return;}
- if(!name){
-  if(input)input.classList.add('err');
-  var hint=$('openMgrHint');
-  if(hint){hint.textContent='請先輸入幹部，才能開包廂';hint.classList.add('err');}
-  toast('請先輸入幹部');updateOpenManagerState();if(input)input.focus();return;}
- if(!force&&room&&room.manual&&(room.status==='維修中'||room.status==='清潔中')){confirmModal(room.status+'開單確認',room.num+' 目前「'+room.status+'」，確定仍要開包廂？開單後狀態改為使用中。','確定開包廂',function(){confirmOpenRoom(true);},function(){openManagerPrompt();var inp=$('openMgrName');if(inp){inp.value=name;updateOpenManagerState();inp.focus();}});return;}
- var manager=data.managers.find(function(m){return m.active&&m.name.trim()===name})||
-             data.managers.find(function(m){return m.name.trim()===name});
- if(!manager&&!force){
-  var simM=similarPeople('managers',name,'',null);
-  if(simM.length){
-   $('modal').innerHTML='<div class="modal"><div class="box"><h3>⚠ 相似幹部警告</h3>'
-    +'<p class="big">「'+esc(name)+'」與現有幹部相似，是不是打錯字？</p><ul style="font-size:18px;line-height:1.6">'
-    +simM.map(function(x){return '<li><b>'+esc(x.name)+'</b>（'+x.why+'）</li>'}).join('')+'</ul>'
-    +'<label>確定是新幹部的理由 <span class="req">*</span><input id="simReason" placeholder="例如：新來的幹部，本人確認" autocomplete="off"></label>'
-    +'<p class="formerr" id="simErr"></p><div class="row" style="margin-top:12px;flex-wrap:wrap">'
-    +'<button class="primary grow" id="simUseOld">用「'+esc(simM[0].name)+'」開單</button>'
-    +'<button class="grow" id="simNew">確定是新幹部</button><button id="simBack">返回改名</button></div></div></div>';
-   $('simUseOld').onclick=function(){openManagerPrompt();var inp=$('openMgrName');if(inp){inp.value=simM[0].name;updateOpenManagerState();}confirmOpenRoom();};
-   $('simNew').onclick=function(){var r=$('simReason').value.trim();if(!r){$('simErr').textContent='請填確認理由';$('simReason').focus();return;}window._simManagerReason=r;openManagerPrompt();var inp=$('openMgrName');if(inp){inp.value=name;updateOpenManagerState();}confirmOpenRoom(true);};
-   $('simBack').onclick=function(){openManagerPrompt();var inp=$('openMgrName');if(inp){inp.value=name;updateOpenManagerState();inp.focus();}};
-   return;
-  }
- }
- var isNew=false;
- if(!manager){
-  manager={id:uid('m'),name:name,active:true};
-  data.managers.push(manager);isNew=true;
- }else if(!manager.active){
-  manager.active=true;isNew=true;
- }
- _openingRoom=true;updateOpenManagerState();showBusy('開單中…');
- var proceed=function(){
-  hideBusy();_openingRoom=false;closeModal();openOrder(manager.id);
- };
- if(!isNew){proceed();return;}
- api({action:'save',collection:'managers',item:manager,log:'新增幹部 '+manager.name+(window._simManagerReason?'｜相似警告確認理由：'+window._simManagerReason:'')}).then(function(r){window._simManagerReason='';
-  if(!r.ok){
-   hideBusy();_openingRoom=false;updateOpenManagerState();
-   var hint=$('openMgrHint');if(hint){hint.textContent='幹部加入名單失敗：'+r.error;hint.classList.add('err');}
-   return;
-  }
-  proceed();
- }).catch(function(){
-  hideBusy();_openingRoom=false;updateOpenManagerState();
-  var hint=$('openMgrHint');if(hint){hint.textContent='幹部加入名單失敗，請檢查網路後再試';hint.classList.add('err');}
- });
+ if(!force&&room&&room.manual&&(room.status==='維修中'||room.status==='清潔中')){
+  confirmModal(room.status+'開單確認',room.num+' 目前「'+room.status+'」，確定仍要開包廂？開單後狀態改為使用中。','確定開包廂',
+   function(){confirmOpenManager(mid,true);},function(){openManagerPrompt();});return;}
+ _openingRoom=true;closeModal();openOrder(manager.id);_openingRoom=false;
 }
+function orderHasManager(o){return !!(o&&o.managerId&&o.managerName&&data.managers.some(function(m){return m.id===o.managerId}));}
 function roomOrdersHtml(r){
  /* 包廂頁只顯示進行中／掛單；已結帳、已取消等已結束單藏在後台單據 */
  var list=data.orders.filter(function(o){return (o.roomId===r.id||o.roomNum===r.num)&&(o.status==='open'||o.hold)})
@@ -2066,10 +2030,10 @@ function renderRoom(keepScroll){
  if(!o){
   if(roomTab==='manager'&&op){
    html+='<div class="card"><h3>開包廂</h3>'+
-    '<button class="primary" onclick="openManagerPrompt()">輸入幹部開包廂</button></div>';
+    '<button class="primary" onclick="openManagerPrompt()">選幹部開包廂</button></div>';
   }else{
    html+='<div class="card"><h3>尚未開包廂</h3></div>';
-   if(op)html+='<div class="tabnext"><button class="primary" onclick="openManagerPrompt()">輸入幹部開包廂 →</button></div>';
+   if(op)html+='<div class="tabnext"><button class="primary" onclick="openManagerPrompt()">選幹部開包廂 →</button></div>';
   }
   html+=roomOrdersHtml(r);
   html+='</div>';setHtml($('overlay'),html);restoreOverlayScroll(prevScroll);return;
@@ -2209,8 +2173,8 @@ function saveOrder(o,log){
 }
 function openOrder(mid){
  var r=data.rooms.find(function(x){return x.id===currentRoom});
- var m=data.managers.find(function(x){return x.id===mid});
- if(!r||!m)return;
+ var m=data.managers.find(function(x){return x.id===mid&&x.active});
+ if(!r||!m){toast('幹部未開戶或已停用，不能開包廂');return;}
  if(activeOrder(r.id)){toast(r.num+' 已有進行中訂單，不能重複開單');roomTab='overview';renderRoom(false);return;}
  var o={id:uid('o'),roomId:r.id,roomNum:r.num,managerId:mid,managerName:m.name,bizDate:bizDate(Date.now()),
   openedAt:Date.now(),status:'open',items:fixedOrderItems(),segments:[],edits:[],discount:0,cadreBill:null,payment:null};
@@ -2220,7 +2184,7 @@ function openOrder(mid){
  save('rooms',r);
  save('orders',o,r.num+'開包廂 幹部'+m.name).then(function(){renderRoom(false);});
 }
-function setManager(mid){var o=curOrder(),m=data.managers.find(function(x){return x.id===mid});if(!o||!m||o.managerId===mid)return;
+function setManager(mid){var o=curOrder(),m=data.managers.find(function(x){return x.id===mid&&x.active});if(!o||!m||o.managerId===mid){if(o&&!m)toast('幹部未開戶或已停用');return;}
  o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 幹部 '+(o.managerName||'（無）')+' → '+m.name);
  o.managerId=mid;o.managerName=m.name;saveOrder(o,'換幹部 '+o.roomNum+' '+m.name);}
 function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===currentRoom});if(activeOrder(currentRoom)&&s==='空包廂'){toast('還有進行中單，不能設空包廂，先結帳或取消單');return;}
@@ -2232,7 +2196,8 @@ function enterRoom(sid,roomId,opts){
  if(!roomId){toast('請先選擇包廂');return false;}
  if(s.currentRoomId===roomId){toast('已在這間包廂，不可重複進');return false;}
  var o=activeOrder(roomId);
- if(!o){toast('這間還沒開包廂');return false;}
+ if(!o){toast('這間還沒開包廂，先選幹部開包廂');return false;}
+ if(!orderHasManager(o)){toast('這間還沒選幹部，不能進公關');return false;}
  var movedFrom='';
  if(s.currentRoomId){
   var oldRoom=data.rooms.find(function(r){return r.id===s.currentRoomId});
@@ -2264,6 +2229,7 @@ function addItem(pid){
  if(!clickGuard('add:'+pid))return;
  var o=curOrder(),p=data.products.find(function(x){return x.id===pid});
  if(!o||!p)return;
+ if(!orderHasManager(o)){toast('這間還沒選幹部，不能點餐');return;}
  if(p.custom){customItemModal(p);return;}
  addItemToOrder(o,prodName(p),p.price,p.cat,p.id);
 }
@@ -3523,6 +3489,7 @@ function autoRefreshBlocked(){ /* 回傳跳過原因，空字串=可刷新；操
  if(document.hidden)return '分頁在背景';
  if(adminTab!=='rooms'||currentRoom)return '不在包廂牆';
  if($('modal').innerHTML)return '彈窗開啟';
+ if(_menuOpen)return '選單開啟';
  if(_saveBusy>0||_syncing)return '同步處理中';
  if(_loadBusy)return '上一輪未回';
  var ae=document.activeElement;
