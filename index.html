@@ -539,6 +539,19 @@ button.settlebtn{background:#174ea8;border-color:#174ea8;color:#fff;font-weight:
 td.r,.amt,.reportstat .v,.daystrip b{font-variant-numeric:tabular-nums}
 @media(max-width:699px){.room .amtline{font-size:20px}.room .mgr{font-size:17px}.quickbar button{flex:1 1 42%;min-height:56px;font-size:17px}.quickbar .qamt{flex:1 1 100%}.acctstrip .stat{font-size:15px;padding:7px 11px}}
 @media(min-width:700px) and (max-width:1023px){.room{min-height:168px}.quickbar button{min-height:60px}}
+/* 小姐薪水表：一週一個週期 */
+.salarybar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.salarybar label{flex:0 1 190px;margin:0}.salarybar button{min-height:52px;font-weight:900}
+.salaryweek{font-size:20px;font-weight:900;color:var(--blue-d);padding:10px 4px}
+.salarywrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.salarytable{min-width:980px}.salarytable td,.salarytable th{white-space:nowrap}
+.salarytable .agencyrow td{background:#dbeafe;color:#17345c;font-weight:900;font-size:17px}
+.salarytable .subrow td{background:#eef6ff;font-weight:900;border-top:2px solid #b9d2f5}
+.salarytable .totalrow td{background:#10233c;color:#fff;font-weight:900;font-size:18px}
+.salarytable input{width:92px;min-height:52px;text-align:right;font-weight:900;font-size:17px}
+.salarynet{font-weight:900;color:var(--blue-d)}
+@media(max-width:699px){.salarytable{min-width:920px}.salarybar label{flex:1 1 100%}.salarybar button{flex:1}.salaryweek{flex:1 1 100%;text-align:center}}
+@media print{@page salary{size:A4 landscape;margin:12mm}.salaryprint{page:salary;color:#000}.salaryprint h2{text-align:center}.salaryprint table{width:100%;border-collapse:collapse}.salaryprint th,.salaryprint td{border:1px solid #999;padding:7px 9px}.salaryprint .agencyrow td{background:#e5e7eb;font-weight:900}.salaryprint .subrow td,.salaryprint .totalrow td{font-weight:900;background:#f3f4f6}.salaryprint .sign{margin-top:28px}}
 .quickadd{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.quickadd label{flex:1 1 130px}.quickadd button{min-height:52px}.codepill{display:inline-block;background:var(--blue-soft,#e3edfd);color:var(--blue-d);border-radius:8px;padding:2px 8px;font-weight:900;font-variant-numeric:tabular-nums}
 </style></head><body class="locked">
 <header>
@@ -1265,13 +1278,12 @@ function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===curren
 function enterRoom(sid,roomId){
  var s=data.staff.find(function(x){return x.id===sid});
  if(!s)return;
- if(!roomId){toast('請先選擇包廂');return;}
- if(s.currentRoomId===roomId){toast('已在這間包廂，不可重複進');return;}
- if(s.currentRoomId){toast('已在其他包廂，不可重複進');return;}
- if(s.status==='下班'){toast('下班中，不能進包廂');return;}
- if(s.status==='外出'){toast('外出中，不能進包廂');return;}
+ if(!roomId){toast('請先選擇包廂');return false;}
+ if(s.currentRoomId===roomId){toast('已在這間包廂，不可重複進');return false;}
+ if(s.currentRoomId){toast('已在其他包廂，不可重複進');return false;}
  var o=activeOrder(roomId);
- if(!o){toast('這間還沒開包廂');return;}
+ if(!o){toast('這間還沒開包廂');return false;}
+ if(s.status==='下班'||s.status==='外出'){s.status='上班';} /* 進包廂自動上班 */
  var type=($('type-'+sid)||{}).value||staffTypePref(sid);rememberStaffType(sid,type);
  o.segments.push({id:uid('g'),staffId:sid,name:s.name,type:type,start:Date.now(),end:null,seg:0,amount:0,segRate:segRate(s),hourlyRate:segHourly(s)});
  s.status='進包廂';s.currentRoomId=roomId;
@@ -1558,7 +1570,7 @@ function setStaffStatus(id,st){
  s.status=st==='回店'?'上班':st;
  save('staff',s).then(function(){if(currentRoom)renderRoom();else render();});
 }
-var adminTab='rooms',agencyFilter='',orderSearch='',orderStatus='全部',reportFrom='',reportTo='',orderSort='new',peopleSearch='',orderLimit=50,orderRange='all',orderFrom='',orderTo='';
+var adminTab='rooms',agencyFilter='',orderSearch='',orderStatus='全部',reportFrom='',reportTo='',orderSort='new',peopleSearch='',orderLimit=50,orderRange='all',orderFrom='',orderTo='',salaryWeekStart='';
 function fmtTwTime(t){
  var d=new Date(t);if(isNaN(d))return t||'';
  return d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
@@ -1897,6 +1909,175 @@ function exportReportCsv(){
  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
  toast('已匯出 CSV');
 }
+
+/* ===== 小姐薪水表：一週一個週期（週一～週日營業日，07:00切日） =====
+   小姐薪水一節 $280；化妝一次 $500，會計輸入次數；洗衣一週固定 $350。
+   實領＝節數×280－化妝次數×500－洗衣350。本週沒節數也沒化妝者不扣洗衣，避免沒上班變負數。
+   化妝次數依每位公關＋該週週一存入 weeklyMakeupCounts[週一]。 */
+var SALARY_SEG_RATE=280,SALARY_MAKEUP_RATE=500,SALARY_LAUNDRY_FEE=350;
+function salaryWeekStartOf(ds){
+ var d=parseDateOnly(ds);if(!d)return '';
+ var offset=(d.getDay()+6)%7; /* 週一=0 */
+ return addDaysStr(ds,-offset);
+}
+function currentSalaryWeek(now){
+ if(salaryWeekStart&&parseDateOnly(salaryWeekStart))return salaryWeekStartOf(salaryWeekStart);
+ return salaryWeekStartOf(bizDate(now||Date.now()));
+}
+function shiftSalaryWeek(n){salaryWeekStart=addDaysStr(currentSalaryWeek(),Number(n)*7);render();}
+function setSalaryWeek(v){if(!v)return;salaryWeekStart=salaryWeekStartOf(v);render();}
+function thisSalaryWeek(){salaryWeekStart=salaryWeekStartOf(bizDate(Date.now()));render();}
+function salaryMakeupCountOf(staff,weekStart){
+ var v=staff&&staff.weeklyMakeupCounts?staff.weeklyMakeupCounts[weekStart]:null;
+ return (v==null||v===''||!isFinite(Number(v))||Number(v)<0)?0:Math.round(Number(v));
+}
+function salaryCalc(seg,makeupCount){
+ seg=Math.max(0,Math.round(Number(seg)||0));makeupCount=Math.max(0,Math.round(Number(makeupCount)||0));
+ var salary=seg*SALARY_SEG_RATE,makeupFee=makeupCount*SALARY_MAKEUP_RATE;
+ var laundry=(seg>0||makeupCount>0)?SALARY_LAUNDRY_FEE:0;
+ return{seg:seg,salary:salary,makeupCount:makeupCount,makeupFee:makeupFee,laundry:laundry,net:salary-makeupFee-laundry};
+}
+function salarySummary(weekStart,now){
+ weekStart=salaryWeekStartOf(weekStart||currentSalaryWeek(now));
+ var weekEnd=addDaysStr(weekStart,6);
+ var rows={},order=[];
+ function ensureRow(key,staff,name){
+  if(!rows[key]){
+   rows[key]={key:key,staffId:staff?staff.id:'',code:staff?(staff.code||''):'',name:staff?staff.name:(name||''),
+    agencyId:staff?(staff.agencyId||''):'',agencyName:staff?agencyName(staff.agencyId):'（無經紀公司）',
+    seg:0,salary:0,makeupCount:salaryMakeupCountOf(staff,weekStart),makeupFee:0,laundry:0,net:0,staff:staff||null};
+   order.push(key);
+  }
+  return rows[key];
+ }
+ (data.staff||[]).forEach(function(st){if(st.active!==false)ensureRow('id:'+st.id,st,st.name);});
+ (data.orders||[]).forEach(function(o){
+  if(!o||o.status==='cancelled')return;
+  (o.segments||[]).forEach(function(sg){
+   if(!sg||!sg.end)return;
+   var ds=sg.start?bizDate(sg.start):(o.bizDate||'');
+   if(ds<weekStart||ds>weekEnd)return;
+   var st=sg.staffId?(data.staff||[]).find(function(x){return x.id===sg.staffId}):null;
+   if(!st&&sg.name)st=(data.staff||[]).find(function(x){return x.name===sg.name})||null;
+   var row=st?ensureRow('id:'+st.id,st,st.name):ensureRow('name:'+(sg.name||''),null,sg.name||'（未命名公關）');
+   row.seg+=Math.max(0,Math.round(Number(sg.seg)||0));
+  });
+ });
+ var list=order.map(function(k){var r=rows[k],c=salaryCalc(r.seg,r.makeupCount);r.salary=c.salary;r.makeupFee=c.makeupFee;r.laundry=c.laundry;r.net=c.net;return r;});
+ list.sort(function(a,b){
+  var aa=a.agencyId?0:1,bb=b.agencyId?0:1;
+  if(aa!==bb)return aa-bb;
+  var an=a.agencyName.localeCompare(b.agencyName,'zh-Hant');if(an)return an;
+  var ac=String(a.code||'').localeCompare(String(b.code||''));if(ac)return ac;
+  return String(a.name).localeCompare(String(b.name),'zh-Hant');
+ });
+ var groups=[],gmap={};
+ list.forEach(function(r){
+  var gk=r.agencyId||'__none__';
+  if(!gmap[gk]){gmap[gk]={key:gk,agencyId:r.agencyId,agencyName:r.agencyName,rows:[],seg:0,salary:0,makeupCount:0,makeupFee:0,laundry:0,net:0};groups.push(gmap[gk]);}
+  var g=gmap[gk];g.rows.push(r);g.seg+=r.seg;g.salary+=r.salary;g.makeupCount+=r.makeupCount;g.makeupFee+=r.makeupFee;g.laundry+=r.laundry;g.net+=r.net;
+ });
+ var total={seg:0,salary:0,makeupCount:0,makeupFee:0,laundry:0,net:0};
+ groups.forEach(function(g){total.seg+=g.seg;total.salary+=g.salary;total.makeupCount+=g.makeupCount;total.makeupFee+=g.makeupFee;total.laundry+=g.laundry;total.net+=g.net;});
+ return{weekStart:weekStart,weekEnd:weekEnd,rows:list,groups:groups,total:total};
+}
+function salaryHtml(){
+ var sum=salarySummary(currentSalaryWeek());
+ var h='<div class="card" id="salaryCard"><h3>小姐薪水表（一週一個週期）</h3>'+
+  '<p class="muted">週一～週日營業日，07:00切日；節數以進包廂營業日歸週，只計已結束段，取消單與未出包廂不計。<b>一節 $280、化妝一次 $500、洗衣一週 $350</b>，實領＝節數×280－化妝次數×500－350。本週沒節數也沒化妝者不扣洗衣。</p>'+
+  '<div class="salarybar"><button onclick="shiftSalaryWeek(-1)">← 上一週</button>'+
+  '<span class="salaryweek">'+fmtTwDate(sum.weekStart)+'（週一）～ '+fmtTwDate(sum.weekEnd)+'（週日）</span>'+
+  '<button onclick="shiftSalaryWeek(1)">下一週 →</button><button onclick="thisSalaryWeek()">本週</button>'+
+  '<label>選任一天跳該週<input type="date" value="'+sum.weekStart+'" onchange="setSalaryWeek(this.value)"></label>'+
+  '<button class="primary" onclick="printSalary()">列印薪水表</button>'+
+  '<button onclick="exportSalaryCsv()">匯出薪水 CSV</button></div>'+
+  '<div class="salarywrap"><table class="salarytable"><tr><th>編號</th><th>姓名</th><th>經紀公司</th><th class="r">總節數</th><th class="r">薪水（節×280）</th><th class="r">化妝次數</th><th class="r">化妝費（次×500）</th><th class="r">洗衣費</th><th class="r">實領</th></tr>';
+ if(!sum.rows.length)h+='<tr><td colspan="9"><div class="emptybox">本週尚無公關資料</div></td></tr>';
+ sum.groups.forEach(function(g){
+  h+='<tr class="agencyrow"><td colspan="9">'+esc(g.agencyName)+'（'+g.rows.length+' 人）</td></tr>';
+  g.rows.forEach(function(r){
+   h+='<tr data-salary-row data-agency-key="'+esc(g.key)+'" data-seg="'+r.seg+'"><td>'+esc(r.code||'—')+'</td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.agencyName)+'</td>'+
+    '<td class="r">'+r.seg+' 節</td><td class="r">'+money2(r.salary)+'</td>'+
+    '<td class="r">'+(r.staffId?'<input type="number" inputmode="numeric" min="0" step="1" aria-label="'+esc(r.name)+' 本週化妝次數" data-salary-makeup data-staff-id="'+esc(r.staffId)+'" value="'+r.makeupCount+'" onchange="saveSalaryMakeup(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"> 次':'<span class="muted" title="公關資料已刪除，無法存次數">'+r.makeupCount+' 次</span>')+'</td>'+
+    '<td class="r" data-salary-makeup-fee>'+money2(r.makeupFee)+'</td><td class="r" data-salary-laundry>'+money2(r.laundry)+'</td>'+
+    '<td class="r salarynet" data-salary-net>'+money2(r.net)+'</td></tr>';
+  });
+  h+='<tr class="subrow"><td colspan="3">'+esc(g.agencyName)+' 小計</td><td class="r">'+g.seg+' 節</td><td class="r" data-salary-sub-salary="'+esc(g.key)+'">'+money2(g.salary)+'</td>'+
+   '<td class="r" data-salary-sub-makeup-count="'+esc(g.key)+'">'+g.makeupCount+' 次</td><td class="r" data-salary-sub-makeup-fee="'+esc(g.key)+'">'+money2(g.makeupFee)+'</td><td class="r" data-salary-sub-laundry="'+esc(g.key)+'">'+money2(g.laundry)+'</td><td class="r" data-salary-sub-net="'+esc(g.key)+'">'+money2(g.net)+'</td></tr>';
+ });
+ h+='<tr class="totalrow"><td colspan="3">總計</td><td class="r">'+sum.total.seg+' 節</td><td class="r" data-salary-total-salary>'+money2(sum.total.salary)+'</td>'+
+  '<td class="r" data-salary-total-makeup-count>'+sum.total.makeupCount+' 次</td><td class="r" data-salary-total-makeup-fee>'+money2(sum.total.makeupFee)+'</td><td class="r" data-salary-total-laundry>'+money2(sum.total.laundry)+'</td><td class="r" data-salary-total-net>'+money2(sum.total.net)+'</td></tr>'+
+  '</table></div><p class="muted">化妝次數改完按 Enter 或點其他地方即存入該週；切換週次會讀該週各自次數。</p></div>';
+ return h;
+}
+function updateSalaryTotalsDom(){
+ var byAgency={},total={salary:0,makeupCount:0,makeupFee:0,laundry:0,net:0};
+ document.querySelectorAll('[data-salary-row]').forEach(function(row){
+  var input=row.querySelector('[data-salary-makeup]');
+  var c=salaryCalc(Number(row.getAttribute('data-seg'))||0,input?input.value:0);
+  var mf=row.querySelector('[data-salary-makeup-fee]');if(mf)mf.textContent=money2(c.makeupFee);
+  var la=row.querySelector('[data-salary-laundry]');if(la)la.textContent=money2(c.laundry);
+  var netEl=row.querySelector('[data-salary-net]');if(netEl)netEl.textContent=money2(c.net);
+  var ak=row.getAttribute('data-agency-key');
+  byAgency[ak]=byAgency[ak]||{salary:0,makeupCount:0,makeupFee:0,laundry:0,net:0};
+  ['salary','makeupCount','makeupFee','laundry','net'].forEach(function(k){byAgency[ak][k]+=c[k];total[k]+=c[k];});
+ });
+ function setAll(attr,fn){document.querySelectorAll('['+attr+']').forEach(function(el){var v=byAgency[el.getAttribute(attr)];if(v)el.textContent=fn(v);});}
+ setAll('data-salary-sub-salary',function(v){return money2(v.salary);});
+ setAll('data-salary-sub-makeup-count',function(v){return v.makeupCount+' 次';});
+ setAll('data-salary-sub-makeup-fee',function(v){return money2(v.makeupFee);});
+ setAll('data-salary-sub-laundry',function(v){return money2(v.laundry);});
+ setAll('data-salary-sub-net',function(v){return money2(v.net);});
+ var pairs=[['data-salary-total-salary',money2(total.salary)],['data-salary-total-makeup-count',total.makeupCount+' 次'],['data-salary-total-makeup-fee',money2(total.makeupFee)],['data-salary-total-laundry',money2(total.laundry)],['data-salary-total-net',money2(total.net)]];
+ pairs.forEach(function(p){var el=document.querySelector('['+p[0]+']');if(el)el.textContent=p[1];});
+}
+function saveSalaryMakeup(el){
+ if(mode!=='admin'){toast('只有會計能改薪水表');return;}
+ var st=(data.staff||[]).find(function(x){return x.id===el.getAttribute('data-staff-id')});
+ if(!st){toast('找不到這位公關資料');render();return;}
+ var raw=String(el.value).trim(),count=raw===''?0:Number(raw);
+ if(!isFinite(count)||count<0||Math.round(count)!==count){toast('化妝次數要是非負整數');el.value=salaryMakeupCountOf(st,currentSalaryWeek());el.focus();return;}
+ count=Math.round(count);el.value=count;
+ var week=currentSalaryWeek();
+ st.weeklyMakeupCounts=st.weeklyMakeupCounts||{};st.weeklyMakeupCounts[week]=count;
+ updateSalaryTotalsDom();
+ save('staff',st,'薪水表 '+week+' '+st.name+' 化妝 '+count+' 次').then(function(){toast(st.name+' 本週化妝 '+count+' 次已存');});
+}
+function salaryPrintHtml(sum){
+ sum=sum||salarySummary(currentSalaryWeek());
+ var h='<div class="salaryprint"><h2>小姐薪水表</h2><p style="text-align:center">週期 '+fmtTwDate(sum.weekStart)+'（週一）～ '+fmtTwDate(sum.weekEnd)+'（週日）營業日（07:00切日）<br>一節 $280｜化妝一次 $500｜洗衣一週 $350<br>列印時間 '+esc(fmtTwTime(Date.now()))+'</p>'+
+  '<table><tr><th>編號</th><th>姓名</th><th>經紀公司</th><th class="r">總節數</th><th class="r">薪水</th><th class="r">化妝次數</th><th class="r">化妝費</th><th class="r">洗衣費</th><th class="r">實領</th></tr>';
+ sum.groups.forEach(function(g){
+  h+='<tr class="agencyrow"><td colspan="9">'+esc(g.agencyName)+'（'+g.rows.length+' 人）</td></tr>';
+  g.rows.forEach(function(r){h+='<tr><td>'+esc(r.code||'—')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.agencyName)+'</td><td class="r">'+r.seg+' 節</td><td class="r">'+money2(r.salary)+'</td><td class="r">'+r.makeupCount+' 次</td><td class="r">'+money2(r.makeupFee)+'</td><td class="r">'+money2(r.laundry)+'</td><td class="r">'+money2(r.net)+'</td></tr>';});
+  h+='<tr class="subrow"><td colspan="3">'+esc(g.agencyName)+' 小計</td><td class="r">'+g.seg+' 節</td><td class="r">'+money2(g.salary)+'</td><td class="r">'+g.makeupCount+' 次</td><td class="r">'+money2(g.makeupFee)+'</td><td class="r">'+money2(g.laundry)+'</td><td class="r">'+money2(g.net)+'</td></tr>';
+ });
+ h+='<tr class="totalrow"><td colspan="3">總計</td><td class="r">'+sum.total.seg+' 節</td><td class="r">'+money2(sum.total.salary)+'</td><td class="r">'+sum.total.makeupCount+' 次</td><td class="r">'+money2(sum.total.makeupFee)+'</td><td class="r">'+money2(sum.total.laundry)+'</td><td class="r">'+money2(sum.total.net)+'</td></tr></table>'+
+  '<p>實領＝節數×280－化妝次數×500－洗衣350；本週沒節數也沒化妝者不扣洗衣。節數以進包廂營業日歸週，只計已結束段。</p><div class="sign">會計簽名：＿＿＿＿＿＿＿＿</div></div>';
+ return h;
+}
+function printSalary(){
+ if(mode!=='admin'){toast('只有會計能列印薪水表');return;}
+ $('printArea').innerHTML=salaryPrintHtml();
+ window.print();
+}
+function exportSalaryCsv(){
+ if(mode!=='admin'){toast('只有會計能匯出薪水表');return;}
+ var sum=salarySummary(currentSalaryWeek());
+ var rows=[['週期起日（週一營業日）','週期迄日（週日營業日）','經紀公司','編號','姓名','總節數','一節薪水','薪水','化妝次數','化妝一次','化妝費','洗衣費（一週）','實領']];
+ sum.groups.forEach(function(g){
+  g.rows.forEach(function(r){rows.push([sum.weekStart,sum.weekEnd,g.agencyName,r.code,r.name,r.seg,SALARY_SEG_RATE,r.salary,r.makeupCount,SALARY_MAKEUP_RATE,r.makeupFee,r.laundry,r.net]);});
+  rows.push([sum.weekStart,sum.weekEnd,g.agencyName,'','小計',g.seg,'',g.salary,g.makeupCount,'',g.makeupFee,g.laundry,g.net]);
+ });
+ rows.push([sum.weekStart,sum.weekEnd,'總計','','',sum.total.seg,'',sum.total.salary,sum.total.makeupCount,'',sum.total.makeupFee,sum.total.laundry,sum.total.net]);
+ var csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download='KTV小姐薪水表-'+sum.weekStart+'_'+sum.weekEnd+'.csv';a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+ toast('已匯出薪水 CSV');
+}
+
 function renderAdmin(){
  if(mode!=='admin'){$('main').innerHTML='<p>會計登入後才能進後台。</p>';return;}
  var html='<div class="adminwrap"><h2>'+({orders:'後台／單據',report:'報表',staff:'後台／公關',managers:'後台／幹部',agencies:'後台／經紀公司',products:'後台／菜品',pin:'改密碼',logs:'後台／管理紀錄'})[adminTab]+'</h2>';
@@ -1968,6 +2149,7 @@ function renderAdmin(){
   html+='<h3 style="margin-top:18px">營業日報表（消帳計入消帳日）</h3><table><tr><th>營業日</th><th class="r">單數</th><th class="r">總節數</th><th class="r">收入</th></tr>'+
    Object.keys(byDay).sort().reverse().map(function(d){var b=byDay[d];
     return '<tr><td>'+fmtTwDate(d)+'</td><td class="r">'+b.n+'</td><td class="r">'+b.seg+'</td><td class="r">'+money2(b.sum)+'</td></tr>'}).join('')+'</table>'+(Object.keys(byDay).length?'':'<div class="emptybox">尚無資料</div>')+'</div>';
+  html+=salaryHtml();
  }
  if(adminTab==='pin'){
   html+='<div class="card"><h3>修改會計密碼</h3><p class="muted">密碼至少4碼，建議6碼，兩次輸入要一樣。</p><div class="row">'+
@@ -2067,6 +2249,7 @@ function validateStaffCodeAgency(x,excludeId,requireCode){
  if(dup)return '快速編號 '+x.code+' 已被「'+dup.name+'」使用，不可重複';
  return singleAgencyError(x);
 }
+
 function quickAddStaff(roomId){
  if(mode!=='admin'){toast('只有會計能新增公關');return;}
  var agencies=(data.agencies||[]).filter(function(a){return a.active!==false});
@@ -2075,7 +2258,8 @@ function quickAddStaff(roomId){
  '<div class="editgrid"><label>快速編號 <span class="req">*</span><input id="q-code" type="text" autocomplete="off" placeholder="例如 A01" style="text-transform:uppercase"></label>'+
  '<label>姓名 <span class="req">*</span><input id="q-name" type="text" autocomplete="off" placeholder="公關姓名"></label>'+
  '<label>經紀公司（只能一間）<select id="q-agencyId"><option value="">（無）</option>'+agencies.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>'}).join('')+'</select></label>'+
- '<label>一小時報價<input id="q-hourly" type="number" inputmode="numeric" min="0" value="2100"></label></div>'+
+ '<label>一小時報價<input id="q-hourly" type="number" inputmode="numeric" min="0" value="2100"></label>'+
+ '</div>'+
  '<p class="muted" id="q-hint"></p><p class="formerr" id="q-err"></p>'+
  '<div class="row" style="margin-top:12px"><button class="primary grow" id="q-save">新增公關</button><button onclick="closeModal()">取消</button></div></div></div>';
  setModalKeys(function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){$('q-save').click();return true;}if(e.key==='Escape'){closeModal();return true;}return false;});
@@ -2093,8 +2277,8 @@ function quickAddStaff(roomId){
   data.staff.push(x);
   var btn=$('q-save');btn.disabled=true;btn.textContent='儲存中…';
   save('staff',x,'快速編號新增公關 '+x.code+' '+x.name+'（'+agencyName(x.agencyId)+'）').then(function(){
-   closeModal();if(roomId&&currentRoom){roomTab='staff';renderRoom(false);}else render();
-   toast('已新增公關 '+x.code+' '+x.name+'，已設上班');
+   closeModal();toast('已新增公關 '+x.code+' '+x.name+'，已設上班');
+   if(roomId&&currentRoom){roomTab='staff';renderRoom(false);}else render();
   }).catch(function(){btn.disabled=false;btn.textContent='新增公關';$('q-err').textContent='儲存失敗，請再試';});
  };
 }
