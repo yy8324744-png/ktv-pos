@@ -796,6 +796,83 @@ h3{font-size:16px;margin:0 0 6px}
  .acctstrip .stat b{font-size:13px}
  .acctstrip .stripdesk{display:none!important}
 }
+
+/* 平板版（現場基準）＋電腦同版面：橫向為主、直向可用；電腦另支援鍵盤滑鼠 */
+.roomaside{display:none}
+.roomcols{display:block}
+@media(min-width:700px){
+ .navmobile{display:none!important}
+ .navfull{display:grid!important}
+ .mainnav button{min-height:48px!important}
+ .subnav button{min-height:44px!important}
+ .acctstrip{flex-wrap:nowrap;overflow-x:auto;align-items:center}
+ .acctstrip .stat{font-size:14px;padding:5px 11px}
+ .acctstrip button{min-height:40px}
+ .staffcard select,.staffcard button,.staffcard .sc-sub button{min-height:44px}
+ .staffcard .sc-name{font-size:18px}
+ .roomtabs button{min-height:48px;font-size:16px}
+ .backbtn{min-height:44px}
+ .salarywrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .salarytable{min-width:980px}
+ .card table{font-size:15px}
+}
+/* 平板直向 700-1023：包廂4欄x5列大格好點 */
+@media(min-width:700px) and (max-width:1023px) and (orientation:portrait){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(4,1fr);gap:8px}
+ .room,.vroom,.skel div{min-height:108px}
+ .room .num,.vroom .vnum{font-size:38px}
+ .room .mgr,.vroom .vmgr{font-size:15px}
+ .room .meta,.vroom .vmeta{font-size:13px}
+ .staffgrid{grid-template-columns:repeat(4,1fr)}
+}
+/* 平板橫向＋電腦（同版面）：頂部導覽完整顯示，不用左側欄吃寬度 */
+@media(min-width:700px) and (orientation:landscape){
+ header{margin-left:0!important}
+ .modewrap{position:static!important;width:auto!important;padding:2px 8px 4px!important;background:transparent;border-right:none}
+ .mainnav{display:grid!important;flex-direction:row}
+ .subnav{flex-direction:row;margin-top:3px}
+ main{margin-left:0!important}
+ .hintbar{margin-left:0;margin-right:0}
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr);gap:8px}
+ .room,.vroom,.skel div{min-height:100px}
+ .room .num,.vroom .vnum{font-size:36px}
+ .room .mgr,.vroom .vmgr{font-size:14px}
+ .room .meta,.vroom .vmeta{font-size:12.5px}
+ /* 包廂內左右分欄：左操作（公關格子等）、右總覽/結帳常駐，不用切分頁看金額 */
+ .overlay{padding:10px 14px}
+ .roomcols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+ .roommain{min-width:0}
+ .roomaside{display:block;position:sticky;top:0}
+ .asidecard{margin-bottom:0}
+ .asideamt{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px}
+ .asideamt small{color:var(--muted);font-weight:800}
+ .asideamt b{font-size:34px;color:var(--blue-d);font-variant-numeric:tabular-nums}
+ .asidebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .asidebtns button{min-height:56px;font-size:17px;font-weight:900}
+ .asideline{font-size:14px;font-weight:700;color:var(--muted);margin:10px 0}
+ .asidestaff{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--line2);font-size:15px}
+ .asidestaff button{min-height:44px;margin-left:auto}
+ .overlay .quickbar{display:none} /* 右欄已有結帳，左欄不重複佔版面 */
+ .roommain .staffgrid{grid-template-columns:repeat(3,1fr)}
+ .tabnext{display:none}
+}
+@media(min-width:1280px) and (orientation:landscape){
+ .roomcols{grid-template-columns:minmax(0,1fr) 360px}
+ .roommain .staffgrid{grid-template-columns:repeat(4,1fr)}
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr)}
+}
+@media(min-width:1600px) and (orientation:landscape){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(6,1fr)}
+ .roommain .staffgrid{grid-template-columns:repeat(5,1fr)}
+}
+/* 電腦滑鼠：hover 明顯、點擊範圍大、焦點看得見（觸控裝置不套 hover 位移） */
+@media(hover:hover) and (pointer:fine){
+ .room,.vroom,.staffcard,button{cursor:pointer}
+ .room:hover{border-color:#7aa7e0;box-shadow:0 6px 18px rgba(23,52,92,.16)}
+ .staffcard:hover{border-color:#7aa7e0}
+ .mainnav button:hover,.roomtabs button:hover,.subnav button:hover{filter:brightness(.97)}
+ button:focus-visible,input:focus-visible,select:focus-visible,.room:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1175,6 +1252,7 @@ function haptic(kind){
  }catch(e){}
 }
 document.addEventListener('pointerdown',function(e){
+ if(e.pointerType==='mouse')return; /* 電腦滑鼠不震；手機/平板觸控與觸控筆連動震動馬達，不受尺寸媒體查詢影響 */
  var el=e.target.closest?e.target.closest('button,.room,[onclick],.editable'):null;
  if(!el||el.disabled||(el.classList&&el.classList.contains('busy')))return;
  var oc=el.getAttribute?String(el.getAttribute('onclick')||''):'';
@@ -1580,6 +1658,25 @@ document.addEventListener('keydown',function(e){
  if(e.key==='Tab'&&$('modal').innerHTML){var f=$('modal').querySelectorAll('button,input,select,[tabindex]');f=[].filter.call(f,function(x){return !x.disabled});if(f.length){var i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}return;}
  if(modalKeyHandler){if(e.key==='Enter'&&document.activeElement&&document.activeElement.tagName==='BUTTON')return; /* 焦點在按鈕時只執行該按鈕，不誤觸主要動作 */if(modalKeyHandler(e))e.preventDefault();return;}
  if(e.key==='Escape'&&currentRoom&&!$('modal').innerHTML)closeRoom();
+ /* 電腦鍵盤：Alt+Enter現金結帳 Alt+C刷卡 Alt+H掛單 Alt+S消帳 Alt+1~5切分頁；包廂牆打房號+Enter開房 */
+ var tag=document.activeElement&&document.activeElement.tagName;
+ var typing=tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(document.activeElement&&document.activeElement.isContentEditable);
+ if(e.altKey&&currentRoom&&canOperate()&&!$('modal').innerHTML){
+  var _r=data&&data.rooms.find(function(x){return x.id===currentRoom}),_o=_r&&activeOrder(_r.id);
+  var _tabs=['overview','manager','staff','dish','bill'];
+  if(e.key==='Enter'&&_o){e.preventDefault();checkout('現金');return;}
+  if((e.key==='c'||e.key==='C')&&_o){e.preventDefault();checkout('刷卡');return;}
+  if((e.key==='h'||e.key==='H')&&_o){e.preventDefault();holdOrder(_o.id);return;}
+  if((e.key==='s'||e.key==='S')&&_o&&canSettle(_o)){e.preventDefault();settleOrder(_o.id);return;}
+  if(/^[1-5]$/.test(e.key)){e.preventDefault();setRoomTab(_tabs[Number(e.key)-1]);return;}
+ }
+ if(!typing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!currentRoom&&canOperate()&&data&&!$('modal').innerHTML){
+  if(/^[0-9]$/.test(e.key)){window._roomKeyBuf=((window._roomKeyBuf||'')+e.key).slice(-3);return;}
+  if(e.key==='Enter'&&window._roomKeyBuf){var _n=Number(window._roomKeyBuf);window._roomKeyBuf='';
+   var _rm=data.rooms.find(function(x){return Number(x.num)===_n});
+   if(_rm){e.preventDefault();openRoom(_rm.id);}else toast('沒有 '+_n+' 包廂');return;}
+  if(e.key==='Escape')window._roomKeyBuf='';
+ }
 });
 function closeModal(){modalKeyHandler=null;$('modal').innerHTML=''}
 function openRoom(id){
@@ -1737,6 +1834,17 @@ function renderRoom(keepScroll){
   html+='</div>';setHtml($('overlay'),html);restoreOverlayScroll(prevScroll);return;
  }
  var t=totals(o);
+ var asideHtml='';
+ if(op){asideHtml='<aside class="roomaside"><div class="card asidecard"><h3>'+r.num+' 總覽 · 幹部 '+esc(o.managerName||'')+'</h3>'
+  +'<div class="asideamt"><small>應收</small><b>'+money2(t.cash)+'</b></div>'
+  +'<div class="asidebtns"><button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳</button>'
+  +'<button data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡 '+money2(t.card)+'</button>'
+  +'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">'+(o.hold?'改掛單':'掛單')+'</button>'
+  +(canSettle(o)?'<button class="settlebtn" onclick="settleOrder(\''+o.id+'\')">消帳</button>':'')+'</div>'
+  +'<p class="asideline">餐點小計 '+money(t.itemSum)+' · 公關代支 '+money(t.segSum)+'</p>'
+  +'<h3>已進包廂</h3>'+(o.segments.filter(function(x){return !x.end}).length?o.segments.filter(function(x){return !x.end}).map(function(x){return '<div class="asidestaff"><b>'+esc(segDisp(x))+'</b><span class="pill">'+x.type+'</span><span>'+segText(x,now)+'</span><button onclick="endSegment(\''+x.id+'\')">出包廂</button></div>'}).join(''):'<p class="muted">還沒有公關</p>')
+  +'</div></aside>';}
+ html+='<div class="roomcols"><div class="roommain">';
  if(roomTab==='overview'){
   if(op){
    html+='<div class="card"><b>包廂狀態</b><div class="chips" style="margin-top:8px">'+
@@ -1784,7 +1892,7 @@ function renderRoom(keepScroll){
    (op?'<div class="cancelweak"><button onclick="cancelOrder()">取消單</button></div>':'')+'</div>';
   html+=nextBtn('overview','回總覽');
  }
- html+='</div>';setHtml($('overlay'),html);restoreOverlayScroll(prevScroll);
+ html+='</div>'+asideHtml+'</div></div>';setHtml($('overlay'),html);restoreOverlayScroll(prevScroll);
 }
 function restoreOverlayScroll(y){
  var ov=document.querySelector('#overlay .overlay');
