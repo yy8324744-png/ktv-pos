@@ -242,13 +242,7 @@ nav button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-sha
  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:96;max-width:94vw;text-align:center;line-height:1.3}
 #radioBanner.show{opacity:1;transform:translate(-50%,0)}
 #radioBanner.out{background:#9a3412}
-.recentops .oprow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:17px}
-.recentops .oprow:last-child{border-bottom:none}
-.recentops .optime{color:var(--muted);font-weight:700}
-.recentops .opact{font-weight:900}
-.recentops .opact.in{color:#0f6b47}.recentops .opact.out{color:#9a3412}
-@media(max-width:699px){#radioBanner{font-size:21px;padding:12px 16px;top:8px}.recentops .oprow{font-size:15px}}
-#toast.busy::before{content:'';width:18px;height:18px;flex:none;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@media(max-width:699px){#radioBanner{font-size:21px;padding:12px 16px;top:8px}#toast.busy::before{content:'';width:18px;height:18px;flex:none;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}}
 #busyBar{display:none!important}
 .openmgr-input.err{border:2.5px solid #c92a42!important;outline:3px solid rgba(201,42,66,.25)}
 .openmgr-hint.err{color:#c92a42;font-size:18px;font-weight:900}
@@ -1371,6 +1365,34 @@ body.viewer .viewerwall{height:calc(100dvh - 118px)!important} /* 看台上方�
 .salarytable .payslipbtn{min-height:40px!important;padding:4px 10px!important;font-size:calc(var(--fs-s) + 2px)!important}
 @media(max-width:699px){.salarytable{min-width:880px!important}.salarybar label{flex:1 1 100%!important}}
 @media print{#salaryCard{display:none!important}} /* 畫面卡不進列印，列印走 salaryprint/payslip */
+
+/* ===== 小姐薪水表以經紀公司為單位：每家公司一個區塊（公司名＋小計，底下列小姐），列印一家公司一頁 ===== */
+.salaryagency{border:1px solid var(--line,#c9d6ea);border-radius:12px;margin:10px 0;overflow:hidden;background:#fff}
+.salaryagencyhead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;background:#17345c;color:#fff;padding:8px 12px;font-weight:900}
+.salaryagencyhead .agname{font-size:calc(var(--fs) + 2px)}
+.salaryagencyhead .agsub{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:calc(var(--fs) - 1px);font-variant-numeric:tabular-nums}
+.salaryagencyhead .agsub .agnet{font-size:calc(var(--fs) + 1px)}
+.salaryagency .salarywrap{overflow-x:auto}
+.salaryagency .salarytable{min-width:820px!important;width:100%}
+.salarygrand{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:flex-end;background:#10233c;color:#fff;border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:900;font-variant-numeric:tabular-nums}
+@media(max-width:699px){.salaryagency .salarytable{min-width:780px!important}.salaryagencyhead .agsub{margin-left:0}}
+@media print{
+ .salaryprintgroup{break-before:page;page-break-before:always}
+ .salaryprintgroup.first{break-before:auto;page-break-before:auto}
+ .salaryprintgroup h3{margin:0 0 6px;font-size:18px;break-after:avoid;page-break-after:avoid}
+ .salaryprintgroup h3 small{font-size:13px;font-weight:700;margin-left:10px}
+ .salaryprint tr{break-inside:avoid;page-break-inside:avoid}
+ .salaryprint .grandline{font-weight:900;text-align:right;margin:6px 0}
+}
+
+/* ===== 選單縮小比例（2026-12-24 平板截圖）：字級間距縮小，不要巨大占滿屏 ===== */
+.menupanel{width:min(220px,calc(100vw - 16px))!important;padding:4px!important;border-radius:12px!important}
+.menupanel.open{display:grid!important;gap:2px!important}
+.menupanel button{min-height:40px!important;height:40px!important;font-size:14px!important;font-weight:700!important;
+ line-height:1.25!important;padding:6px 12px!important;border-radius:8px!important;text-align:left!important}
+#mobileMenuBtn{min-width:92px!important;min-height:40px!important;padding:4px 14px!important;font-size:15px!important}
+#mobileMenuBtn b{font-size:15px!important}
+@media print{.menupanel{display:none!important}}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><div class="mainnav" id="mainnav"></div><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1382,7 +1404,7 @@ body.viewer .viewerwall{height:calc(100dvh - 118px)!important} /* 看台上方�
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0040'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0120'; /* 改版只改這行：日期-時間，越大越新 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -1783,10 +1805,6 @@ function logRecentOp(action,roomNum,code,name,type,extra){
  _recentOps.unshift(op);_recentOps=_recentOps.slice(0,10);
  try{localStorage.setItem('ktvRecentOps',JSON.stringify(_recentOps));}catch(e){}
  showRadioBanner(op);return op;}
-function recentOpsHtml(){if(!_recentOps.length)return '';
- return '<div class="card recentops"><h3>最近進出操作（回看有沒有聽錯）</h3>'+_recentOps.map(function(op){
-  return '<div class="oprow"><span class="optime">'+hm(op.at)+'</span><b>'+esc(op.room)+'</b><span>'+(op.code?esc(op.code)+' ':'')+esc(op.name)+'</span><span class="opact '+(op.action.indexOf('出')===0?'out':'in')+'">'+esc(op.action)+'</span>'+(op.type?'<span class="pill">'+esc(op.type)+'</span>':'')+(op.extra?'<span class="muted">'+esc(op.extra)+'</span>':'')+'</div>';
- }).join('')+'</div>';}
 var _lastBtn=null;
 document.addEventListener('click',function(e){
  var b=e.target.closest?e.target.closest('button'):null;
@@ -1929,6 +1947,7 @@ function renderViewer(){
 var _menuOpen=false; /* 選單開著的狀態存變數，render 重繪後還原，不被3秒更新關掉 */
 function toggleMobileMenu(ev){if(ev)ev.stopPropagation();_menuOpen=!_menuOpen;var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(p)p.classList.toggle('open',_menuOpen);if(b)b.setAttribute('aria-expanded',_menuOpen?'true':'false');}
 function closeMobileMenu(){_menuOpen=false;var p=$('mobileMenuPanel'),b=$('mobileMenuBtn');if(p)p.classList.remove('open');if(b)b.setAttribute('aria-expanded','false');}
+function quickAddManager(){if(mode!=='admin'){toast('只有會計能新增幹部');return;}if(!data){toast('資料載入中，請稍等');return;}editRecord('managers','');} /* 選單直接開幹部開戶表單（姓名/組別在最前） */
 document.addEventListener('click',function(e){var p=$('mobileMenuPanel');if(p&&p.classList.contains('open')&&!e.target.closest('.navmobile'))closeMobileMenu();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMobileMenu();});
 function render(){
@@ -1958,6 +1977,7 @@ function render(){
   +'<button onclick="closeMobileMenu();showHandover()">交班</button>'
   +'<button onclick="closeMobileMenu();adminTab=\'report\';render()">日帳</button>'
   +'<button onclick="closeMobileMenu();quickAddStaff()">＋新增公關</button>'
+  +'<button onclick="closeMobileMenu();quickAddManager()">＋新增幹部</button>'
   +'<button class="menulogout" onclick="closeMobileMenu();lock()">登出</button>'
   +'</div></div>');
  var sub='';
@@ -2277,10 +2297,8 @@ function renderRoom(keepScroll){
     return '<button class="'+(o.managerId===m.id?'on':'')+'" onclick="setManager(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')+'</div></div>';
   html+=nextBtn('staff','公關');
  }else if(roomTab==='staff'){
-  html+='<div class="roomamt"><span>應收 <b>'+money2(t.cash)+'</b></span><span>餐點 '+money(t.itemSum)+' · 代支 '+money(t.segSum)+'</span><button class="primary" onclick="setRoomTab(\'bill\')">結帳 →</button></div>';
   var eligible=data.staff.filter(function(x){return x.active&&x.status!=='下班'&&x.status!=='外出'&&!x.currentRoomId});
   html+='<div class="card"><div class="row"><h3 class="grow">公關進包廂</h3><button class="primary" onclick="quickAddStaff(\''+r.id+'\')">＋新增公關</button></div>'+(eligible.length?'':'<p class="muted">尚無上班公關</p>')+staffPickerHtml(r.id)+'</div>';
-  html+=recentOpsHtml();
   if(o.segments.length){
    html+='<div class="card"><h3>已進包廂</h3><div class="staffgrid">'+o.segments.map(function(s){
     return '<div class="staffcard segrow'+(s.end?' seg-done':'')+'"><div class="sc-head">'+(s.code?'<span class="codepill">'+esc(s.code)+'</span>':'')+'<span class="sc-name">'+esc(segDisp(s))+'</span><span class="pill">'+s.type+'</span>'+(s.end?'<span class="pill">已出場</span>':'')+'</div>'+
@@ -2763,7 +2781,6 @@ function renderStaff(){
   html+='<div class="guidebox" style="margin-bottom:14px"><p>把公關設為上班後，回 '+(rr?rr.num:'原')+' 包廂進包廂</p>'+
    '<button class="primary" onclick="backToReturnRoom()">回原包廂</button></div>';
  }
- html+=recentOpsHtml();
  var list=data.staff.filter(function(s){return s.active});
  if(!list.length)html+='<div class="card emptybox">尚無資料</div>';
  html+='<div class="staffgrid">'+list.map(function(s){
@@ -3260,24 +3277,30 @@ function salaryHtml(){
    '<button onclick="printAllPayslips()">全部列印細長條薪水條（照經紀公司分組）</button>'+
   '<label class="reprintlabel" title="印到一半卡紙或斷線重印時勾選，每張薪水條會標「補印」與列印時間，金額不變"><input type="checkbox" id="payslipReprint"'+(_payslipReprint?' checked':'')+' onchange="_payslipReprint=this.checked">補印標記</label>'+
   '<button onclick="exportSalaryCsv()">匯出薪水 CSV</button></div>'+
-  '<div class="salarywrap"><table class="salarytable"><tr><th>編號</th><th>姓名</th><th>經紀公司</th><th class="r">總節數</th><th class="r">薪水（節×280）</th><th class="r">化妝次數</th><th class="r">化妝費（次×500）</th><th class="r">洗衣費</th><th class="r">實領</th><th>個人薪水條</th></tr>';
- if(!sum.rows.length)h+='<tr><td colspan="10"><div class="emptybox">本週尚無公關資料</div></td></tr>';
+  '';
+ if(!sum.rows.length)h+='<div class="emptybox">本週尚無公關資料</div>';
  sum.groups.forEach(function(g){
-  h+='<tr class="agencyrow"><td colspan="10">'+esc(g.agencyName)+'（'+g.rows.length+' 人）</td></tr>';
+  h+='<section class="salaryagency" data-salary-agency="'+esc(g.key)+'"><div class="salaryagencyhead"><span class="agname">'+esc(g.agencyName)+'</span><span>'+g.rows.length+' 人</span>'+
+   '<span class="agsub"><span>小計 '+g.seg+' 節</span><span>薪水 <span data-salary-head-salary="'+esc(g.key)+'">'+money2(g.salary)+'</span></span>'+
+   '<span>化妝 <span data-salary-head-makeup-count="'+esc(g.key)+'">'+g.makeupCount+'</span> 次 -<span data-salary-head-makeup-fee="'+esc(g.key)+'">'+money2(g.makeupFee)+'</span></span>'+
+   '<span>洗衣 -<span data-salary-head-laundry="'+esc(g.key)+'">'+money2(g.laundry)+'</span></span>'+
+   '<span class="agnet">實領小計 <span data-salary-head-net="'+esc(g.key)+'">'+money2(g.net)+'</span></span></span></div>'+
+   '<div class="salarywrap"><table class="salarytable"><tr><th>編號</th><th>姓名</th><th class="r">總節數</th><th class="r">薪水（節×280）</th><th class="r">化妝次數</th><th class="r">化妝費（次×500）</th><th class="r">洗衣費</th><th class="r">實領</th><th>個人薪水條</th></tr>';
   g.rows.forEach(function(r){
-   h+='<tr data-salary-row data-agency-key="'+esc(g.key)+'" data-seg="'+r.seg+'" data-main="'+(r.mainRow?1:0)+'"><td>'+esc(r.code||'—')+'</td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.agencyName)+(r.inferred?'<br><small style="color:#b26a00;font-weight:700">舊段推算</small>':'')+'</td>'+
+   h+='<tr data-salary-row data-agency-key="'+esc(g.key)+'" data-seg="'+r.seg+'" data-main="'+(r.mainRow?1:0)+'"><td>'+esc(r.code||'—')+'</td><td><b>'+esc(r.name)+'</b>'+(r.inferred?'<br><small style="color:#b26a00;font-weight:700">舊段推算</small>':'')+'</td>'+
     '<td class="r">'+r.seg+' 節</td><td class="r">'+money2(r.salary)+'</td>'+
     '<td class="r">'+((r.staffId&&r.mainRow)?'<input type="number" inputmode="numeric" min="0" step="1" aria-label="'+esc(r.name)+' 本週化妝次數" data-salary-makeup data-staff-id="'+esc(r.staffId)+'" value="'+r.makeupCount+'" onchange="saveSalaryMakeup(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"> 次':'<span class="muted" title="公關資料已刪除，無法存次數">'+r.makeupCount+' 次</span>')+'</td>'+
     '<td class="r" data-salary-makeup-fee>'+money2(r.makeupFee)+'</td><td class="r" data-salary-laundry>'+money2(r.laundry)+'</td>'+
     '<td class="r salarynet'+(r.net<0?' negnet':'')+'" data-salary-net>'+money2(r.net)+(r.net<0?'<br><small>實領為負，請確認</small>':'')+'</td>'+
     '<td><button class="payslipbtn" data-payslip-key="'+esc(r.key)+'" onclick="printPayslip(this)">列印薪水條</button></td></tr>';
   });
-  h+='<tr class="subrow"><td colspan="3">'+esc(g.agencyName)+' 小計</td><td class="r">'+g.seg+' 節</td><td class="r" data-salary-sub-salary="'+esc(g.key)+'">'+money2(g.salary)+'</td>'+
-   '<td class="r" data-salary-sub-makeup-count="'+esc(g.key)+'">'+g.makeupCount+' 次</td><td class="r" data-salary-sub-makeup-fee="'+esc(g.key)+'">'+money2(g.makeupFee)+'</td><td class="r" data-salary-sub-laundry="'+esc(g.key)+'">'+money2(g.laundry)+'</td><td class="r" data-salary-sub-net="'+esc(g.key)+'">'+money2(g.net)+'</td><td></td></tr>';
+  h+='<tr class="subrow"><td colspan="2">'+esc(g.agencyName)+' 小計</td><td class="r">'+g.seg+' 節</td><td class="r" data-salary-sub-salary="'+esc(g.key)+'">'+money2(g.salary)+'</td>'+
+   '<td class="r" data-salary-sub-makeup-count="'+esc(g.key)+'">'+g.makeupCount+' 次</td><td class="r" data-salary-sub-makeup-fee="'+esc(g.key)+'">'+money2(g.makeupFee)+'</td><td class="r" data-salary-sub-laundry="'+esc(g.key)+'">'+money2(g.laundry)+'</td><td class="r" data-salary-sub-net="'+esc(g.key)+'">'+money2(g.net)+'</td><td></td></tr></table></div></section>';
  });
- h+='<tr class="totalrow"><td colspan="3">總計</td><td class="r">'+sum.total.seg+' 節</td><td class="r" data-salary-total-salary>'+money2(sum.total.salary)+'</td>'+
-  '<td class="r" data-salary-total-makeup-count>'+sum.total.makeupCount+' 次</td><td class="r" data-salary-total-makeup-fee>'+money2(sum.total.makeupFee)+'</td><td class="r" data-salary-total-laundry>'+money2(sum.total.laundry)+'</td><td class="r" data-salary-total-net>'+money2(sum.total.net)+'</td><td></td></tr>'+
-  '</table></div><p class="muted">重印先勾「補印標記」</p></div>';
+ if(sum.groups.length)h+='<div class="salarygrand"><span>全部總計</span><span>'+sum.total.seg+' 節</span><span>薪水 <span data-salary-total-salary>'+money2(sum.total.salary)+'</span></span>'+
+  '<span>化妝 <span data-salary-total-makeup-count>'+sum.total.makeupCount+' 次</span> -<span data-salary-total-makeup-fee>'+money2(sum.total.makeupFee)+'</span></span>'+
+  '<span>洗衣 -<span data-salary-total-laundry>'+money2(sum.total.laundry)+'</span></span><span>實領總計 <span data-salary-total-net>'+money2(sum.total.net)+'</span></span></div>';
+ h+='<p class="muted">重印先勾「補印標記」</p></div>';
  return h;
 }
 function updateSalaryTotalsDom(){
@@ -3294,6 +3317,11 @@ function updateSalaryTotalsDom(){
   ['salary','makeupCount','makeupFee','laundry','net'].forEach(function(k){byAgency[ak][k]+=c[k];total[k]+=c[k];});
  });
  function setAll(attr,fn){document.querySelectorAll('['+attr+']').forEach(function(el){var v=byAgency[el.getAttribute(attr)];if(v)el.textContent=fn(v);});}
+ setAll('data-salary-head-salary',function(v){return money2(v.salary);});
+ setAll('data-salary-head-makeup-count',function(v){return String(v.makeupCount);});
+ setAll('data-salary-head-makeup-fee',function(v){return money2(v.makeupFee);});
+ setAll('data-salary-head-laundry',function(v){return money2(v.laundry);});
+ setAll('data-salary-head-net',function(v){return money2(v.net);});
  setAll('data-salary-sub-salary',function(v){return money2(v.salary);});
  setAll('data-salary-sub-makeup-count',function(v){return v.makeupCount+' 次';});
  setAll('data-salary-sub-makeup-fee',function(v){return money2(v.makeupFee);});
@@ -3327,15 +3355,18 @@ function saveSalaryMakeup(el){
 }
 function salaryPrintHtml(sum){
  sum=sum||salarySummary(currentSalaryWeek());
+ /* 列印以經紀公司為單位：一家公司一個區塊（公司名＋小計，底下列小姐），第二家起換頁 */
  var h='<div class="salaryprint"><h2>小姐薪水表</h2><p style="text-align:center">週期 '+fmtTwDate(sum.weekStart)+'（週一）～ '+fmtTwDate(sum.weekEnd)+'（週日）營業日（07:00切日）<br>一節 $280｜化妝一次 $500｜洗衣一週 $350<br>列印時間 '+esc(fmtTwTime(Date.now()))+'</p>'+
-  '<table><tr><th>編號</th><th>姓名</th><th>經紀公司</th><th class="r">總節數</th><th class="r">薪水</th><th class="r">化妝次數</th><th class="r">化妝費</th><th class="r">洗衣費</th><th class="r">實領</th></tr>';
- sum.groups.forEach(function(g){
-  h+='<tr class="agencyrow"><td colspan="9">'+esc(g.agencyName)+'（'+g.rows.length+' 人）</td></tr>';
-  g.rows.forEach(function(r){h+='<tr><td>'+esc(r.code||'—')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.agencyName)+(r.inferred?'（舊段推算）':'')+'</td><td class="r">'+r.seg+' 節</td><td class="r">'+money2(r.salary)+'</td><td class="r">'+r.makeupCount+' 次</td><td class="r">'+money2(r.makeupFee)+'</td><td class="r">'+money2(r.laundry)+'</td><td class="r'+(r.net<0?' negnet':'')+'">'+money2(r.net)+(r.net<0?'（實領為負）':'')+'</td></tr>';});
-  h+='<tr class="subrow"><td colspan="3">'+esc(g.agencyName)+' 小計</td><td class="r">'+g.seg+' 節</td><td class="r">'+money2(g.salary)+'</td><td class="r">'+g.makeupCount+' 次</td><td class="r">'+money2(g.makeupFee)+'</td><td class="r">'+money2(g.laundry)+'</td><td class="r">'+money2(g.net)+'</td></tr>';
+  '<p class="grandline">全部總計：'+sum.total.seg+' 節｜薪水 '+money2(sum.total.salary)+'｜化妝 '+sum.total.makeupCount+' 次 -'+money2(sum.total.makeupFee)+'｜洗衣 -'+money2(sum.total.laundry)+'｜實領總計 '+money2(sum.total.net)+'</p>';
+ if(!sum.groups.length)h+='<p style="text-align:center">本週尚無公關資料</p>';
+ sum.groups.forEach(function(g,gi){
+  h+='<section class="salaryprintgroup'+(gi===0?' first':'')+'" data-salary-print-agency="'+esc(g.key)+'">'+
+   '<h3>'+esc(g.agencyName)+'<small>'+g.rows.length+' 人｜小計 '+g.seg+' 節｜薪水 '+money2(g.salary)+'｜化妝 '+g.makeupCount+' 次 -'+money2(g.makeupFee)+'｜洗衣 -'+money2(g.laundry)+'｜實領小計 '+money2(g.net)+'</small></h3>'+
+   '<table><tr><th>編號</th><th>姓名</th><th class="r">總節數</th><th class="r">薪水</th><th class="r">化妝次數</th><th class="r">化妝費</th><th class="r">洗衣費</th><th class="r">實領</th></tr>';
+  g.rows.forEach(function(r){h+='<tr><td>'+esc(r.code||'—')+'</td><td>'+esc(r.name)+(r.inferred?'（舊段推算）':'')+'</td><td class="r">'+r.seg+' 節</td><td class="r">'+money2(r.salary)+'</td><td class="r">'+r.makeupCount+' 次</td><td class="r">'+money2(r.makeupFee)+'</td><td class="r">'+money2(r.laundry)+'</td><td class="r'+(r.net<0?' negnet':'')+'">'+money2(r.net)+(r.net<0?'（實領為負）':'')+'</td></tr>';});
+  h+='<tr class="subrow"><td colspan="2">'+esc(g.agencyName)+' 小計</td><td class="r">'+g.seg+' 節</td><td class="r">'+money2(g.salary)+'</td><td class="r">'+g.makeupCount+' 次</td><td class="r">'+money2(g.makeupFee)+'</td><td class="r">'+money2(g.laundry)+'</td><td class="r">'+money2(g.net)+'</td></tr></table></section>';
  });
- h+='<tr class="totalrow"><td colspan="3">總計</td><td class="r">'+sum.total.seg+' 節</td><td class="r">'+money2(sum.total.salary)+'</td><td class="r">'+sum.total.makeupCount+' 次</td><td class="r">'+money2(sum.total.makeupFee)+'</td><td class="r">'+money2(sum.total.laundry)+'</td><td class="r">'+money2(sum.total.net)+'</td></tr></table>'+
-  '<p>實領＝節數×280－化妝次數×500－洗衣350；本週沒節數也沒化妝者不扣洗衣。節數以進包廂營業日歸週，只計已結束段。</p><div class="sign">會計簽名：＿＿＿＿＿＿＿＿</div></div>';
+ h+='<p>實領＝節數×280－化妝次數×500－洗衣350；本週沒節數也沒化妝者不扣洗衣。節數以進包廂營業日歸週，只計已結束段。</p><div class="sign">會計簽名：＿＿＿＿＿＿＿＿</div></div>';
  return h;
 }
 
