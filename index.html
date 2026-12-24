@@ -631,6 +631,77 @@ td.r,.amt,.reportstat .v,.daystrip b{font-variant-numeric:tabular-nums}
 .vroom .vstaff small{color:var(--muted);font-weight:700;font-size:15px}
 @media(max-width:699px){.vroom{min-height:132px;padding:14px}.vroom .vnum{font-size:48px}.vroom .vmgr{font-size:19px}.viewerbar{font-size:16px}}
 .quickadd{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.quickadd label{flex:1 1 130px}.quickadd button{min-height:52px}.codepill{display:inline-block;background:var(--blue-soft,#e3edfd);color:var(--blue-d);border-radius:8px;padding:2px 8px;font-weight:900;font-variant-numeric:tabular-nums}
+
+/* 包廂牆小格加密：20間一屏不用滑（搶妹來不及滑）手機4x5、平板5欄、電腦5-6欄 */
+header{padding:6px 12px 4px}
+.clockrow{gap:6px 10px}
+.clock{font-size:30px}
+.biz{font-size:12px;line-height:1.3}
+.pill{font-size:12px;padding:2px 9px}
+#refreshBtn,#logoutBtn{min-height:38px;padding:4px 12px;font-size:14px;border-radius:10px}
+.modewrap{padding:4px 12px 6px}
+.mainnav button{min-height:44px;padding:4px 6px}
+.mainnav button b{font-size:17px}
+.subnav{margin-top:4px}.subnav button{min-height:42px;font-size:15px}
+.hintbar{font-size:13px;padding:5px 10px}
+main{padding:10px 12px}
+.acctstrip{margin:0 0 8px;gap:6px}
+.acctstrip .stat{padding:5px 10px;font-size:14px;border-radius:10px}
+.acctstrip .stat b{font-size:16px}
+.acctstrip button{min-height:38px;padding:4px 12px;font-size:14px;border-radius:10px}
+.rooms{grid-template-columns:repeat(4,1fr);gap:6px}
+.room{min-height:82px;padding:7px 8px 7px 13px!important;border-radius:12px;gap:1px;justify-content:flex-start}
+.room::before{width:5px}
+.room .mgr{font-size:13px;min-height:16px;line-height:1.2}
+.room .numrow{gap:6px;flex-wrap:nowrap}
+.room .num{font-size:28px;line-height:1.05}
+.room .st{font-size:11px;padding:2px 7px;gap:4px;white-space:nowrap}
+.room .st::before{width:6px;height:6px}
+.room .amtline{font-size:14px;display:inline}
+.room .amtline small{display:none}
+.room .meta{font-size:11.5px;line-height:1.35;min-height:0;overflow:hidden}
+.room .meta .prnames{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .holdmark{font-size:11px;padding:1px 7px;margin-top:2px}
+.skel{grid-template-columns:repeat(4,1fr);gap:6px}
+.skel div{min-height:82px;border-radius:12px}
+.viewerbar{gap:6px;margin:2px 0 8px;font-size:14px}
+.viewerbar .vstat{padding:4px 11px}
+.viewerbar .vstat b{font-size:17px}
+.viewerwall{grid-template-columns:repeat(4,1fr);gap:6px}
+.vroom{min-height:82px;padding:7px 8px 7px 13px;border-radius:12px}
+.vroom::before{width:5px}
+.vroom .vtop{display:flex;align-items:center;gap:6px}
+.vroom .vnum{font-size:28px;line-height:1.05}
+.vroom .vst{font-size:11px;padding:2px 7px;margin:0;white-space:nowrap}
+.vroom .vmgr{font-size:13px;min-height:16px;line-height:1.25}
+.vroom .vmeta{font-size:11.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vroom .vstaff{margin-top:2px;display:block;font-size:12px;font-weight:800;line-height:1.4;max-height:34px;overflow:hidden}
+.vroom .vstaff small{font-size:11px}
+@media(min-width:700px){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr);gap:8px}
+ .room,.vroom,.skel div{min-height:92px}
+ .room .num,.vroom .vnum{font-size:34px}
+ .room .mgr{font-size:14px}.room .meta{font-size:12.5px}.room .amtline{font-size:16px}
+ .clock{font-size:34px}
+}
+@media(min-width:1024px){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr)}
+ .modewrap{padding:14px 12px}
+ .mainnav button{min-height:52px}
+}
+@media(min-width:1400px){.rooms,.viewerwall,.skel{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:699px){
+ header{padding:5px 8px 3px}
+ .clock{font-size:25px!important}
+ .biz{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .modewrap{padding:4px 8px 5px}
+ .mainnav button{min-height:40px!important}
+ .mainnav button b{font-size:15px!important}
+ main{padding:8px}
+ .room .num,.vroom .vnum{font-size:25px}
+ .room .st,.vroom .vst{font-size:10.5px;padding:1px 6px}
+ #authPill{display:none!important}#lastUpd{font-size:11px;padding:2px 7px}
+}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill">會計已登入</span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="refreshBtn" onclick="manualRefresh()">重新整理</button><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1045,7 +1116,11 @@ function save(col,item,log){
  _saveBusy++;
  return api({action:'save',collection:col,item:item,log:log}).then(function(r){_saveBusy=Math.max(0,_saveBusy-1);return r;},function(e){_saveBusy=Math.max(0,_saveBusy-1);throw e;});
 }
-var lastLoadAt=null;function manualRefresh(){if(!token){toast('請先登入');return;}toast('更新中…');load();}
+var lastLoadAt=null,_adminOnline=true,_loadBusy=false;
+function updateLastUpd(){var lu=$('lastUpd');if(!lu)return;var t=lastLoadAt?new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false}):'--:--:--';
+ lu.textContent=_adminOnline?('最後更新 '+t+'（每5秒）'):('⚠ 連線中斷，最後更新 '+t);
+ lu.style.background=_adminOnline?'':'#fde8ec';lu.style.color=_adminOnline?'':'#8f1228';}
+function manualRefresh(){if(!token){toast('請先登入');return;}toast('更新中…');load();}
 function loadViewer(){
  var seq=++_loadSeq;
  return rawApi({action:'getState'}).then(function(r){
@@ -1078,14 +1153,16 @@ function fetchFull(){
   if(!$('modal').innerHTML&&!busyInput){render();if(keepRoom)renderRoom();}
  }).catch(function(){_fullFetching=false;toast('完整資料載入失敗，報表數字可能不完整，請重新整理');});
 }
-function load(){
+function load(auto){
  if(!token){mode='locked';render();return Promise.resolve();} /* locked 不抓不存 */
  if(role==='viewer'){mode='viewer';return loadViewer();}
+ if(_loadBusy)return Promise.resolve(); /* 上一輪還沒回來就跳過，不疊請求 */
+ _loadBusy=true;
  var seq=++_loadSeq;
  if(!data&&role==='admin'){var cached=cacheLoadData();if(cached){data=cached;mode='admin';ensureFixedProducts(true);render();if(currentRoom)renderRoom();updateSyncPill();}}
- return rawApi({action:'getState',lite:true}).then(function(r){
+ var _lp=rawApi({action:'getState',lite:true}).then(function(r){
   if(seq!==_loadSeq)return; /* 舊回應不覆蓋新資料 */
-  if(!r.ok&&!r.expired){if(data)toast('更新失敗，先看緩存資料');else $('main').textContent='載入失敗：'+r.error;return;}
+  if(!r.ok&&!r.expired){_adminOnline=false;updateLastUpd();if(data){if(!auto)toast('更新失敗，先看緩存資料');}else $('main').textContent='載入失敗：'+r.error;return;}
   if(r.expired||r.role!=='admin'){ /* 以後端 r.role 為準：token 過期登出，保留待同步佇列不清 */
    var keep=pendingOps();lock(true);setPendingOps(keep);toast('登入已過期，請重新登入'+(keep.length?'（待同步 '+keep.length+' 筆已保留）':''));return;}
   if(!validData(r.data)){toast('伺服器資料格式異常，未覆蓋目前資料');return;}
@@ -1094,11 +1171,12 @@ function load(){
   else{data=r.data;if(!r.data._lite)_fullReady=true;}
   Object.keys(data).forEach(function(col){if(Array.isArray(data[col]))data[col].forEach(function(x){if(x&&x._v!=null)_serverV[col+':'+x.id]=x._v;});});pendingOps().forEach(function(op){applyOpToData(data,op)});mode='admin';ensureFixedProducts(true);cacheSaveData();
   if(!_fullReady)fetchFull();
-  lastLoadAt=Date.now();var lu=$('lastUpd');if(lu)lu.textContent='最後更新 '+new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false});
+  lastLoadAt=Date.now();_adminOnline=true;updateLastUpd();
   var ae=document.activeElement,busyInput=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT');
   if(!$('modal').innerHTML&&!busyInput){render();if(currentRoom)renderRoom();}
   flushSync();
- }).catch(function(){if(seq!==_loadSeq)return;if(data){toast('離線中，先用緩存資料，操作會待同步');updateSyncPill();}else{$('main').textContent='連線失敗，請檢查網路後重新整理';}});
+ }).catch(function(){if(seq!==_loadSeq)return;_adminOnline=false;updateLastUpd();if(data){if(!auto)toast('離線中，先用緩存資料，操作會待同步');updateSyncPill();}else{$('main').textContent='連線失敗，請檢查網路後重新整理';}});
+ _lp.then(function(){_loadBusy=false;},function(){_loadBusy=false;});return _lp;
 }
 function canOperate(){return mode==='admin'}
 function activeOrder(roomId){return data.orders.find(function(o){return o.roomId===roomId&&o.status==='open'})}
@@ -1130,11 +1208,11 @@ function renderViewer(){
   +'<div class="viewerwall">'+rooms.map(function(r){
    var isBusy=r.status==='使用中';
    var elapsed=isBusy&&r.openedAt?Math.max(0,Math.floor((Date.now()-r.openedAt)/60000)):0;
-   return '<div class="vroom'+(isBusy?' busy':'')+'"><div class="vnum">'+esc(r.num)+'</div>'
-    +'<span class="vst '+(isBusy?'busy':'free')+'">'+(isBusy?'使用中':'空台')+'</span>'
+   return '<div class="vroom'+(isBusy?' busy':'')+'"><div class="vtop"><span class="vnum">'+esc(r.num)+'</span>'
+    +'<span class="vst '+(isBusy?'busy':'free')+'">'+(isBusy?'使用中':'空台')+'</span></div>'
     +'<div class="vmgr">'+(isBusy&&r.managerName?'幹部 '+esc(r.managerName):'')+'</div>'
-    +'<div class="vmeta">'+(isBusy&&r.openedAt?'開單 '+hm(r.openedAt)+' · 已開 '+(elapsed>=60?Math.floor(elapsed/60)+'小時'+(elapsed%60)+'分':elapsed+'分'):'')+'</div>'
-    +((r.staff&&r.staff.length)?'<div class="vstaff">'+r.staff.map(function(x){return '<div>'+(x.code?esc(x.code)+' ':'')+esc(x.name)+' <small>'+esc(x.type)+(x.start?' · '+hm(x.start)+' 進':'')+'</small></div>';}).join('')+'</div>':'')
+    +'<div class="vmeta">'+(isBusy&&r.openedAt?hm(r.openedAt)+'開 · 已開 '+(elapsed>=60?(elapsed/60).toFixed(1)+'h':elapsed+'分'):'')+'</div>'
+    +((r.staff&&r.staff.length)?'<div class="vstaff">'+r.staff.map(function(x){return esc(x.name)+'<small>'+esc(x.type)+(x.start?' '+hm(x.start):'')+'</small>';}).join('、')+'</div>':'')
     +'</div>';
   }).join('')+'</div>';
  setHtml($('main'),html);
@@ -1257,12 +1335,13 @@ function renderRooms(){
   var dupN=data.orders.filter(function(x){return x.roomNum===r.num&&x.status==='open'}).length;
   var elapsed=o?Math.max(0,Math.floor((Date.now()-o.openedAt)/60000)):0;
   var inN=o?o.segments.filter(function(x){return !x.end}).length:0;
-  var meta=o?('單號 '+orderNo(o)+' · 開單 '+hm(o.openedAt)+'（'+notation(o.openedAt)+'）· 已開 '+(elapsed>=60?Math.floor(elapsed/60)+'小時'+(elapsed%60)+'分':elapsed+'分')+'<br><span class="inroom">公關 '+inN+' 位在包廂</span>'+(dupN>1?' · ⚠重複單'+dupN+'張':'')):(holdOrder?'掛單待回':'');
+  var prNames=o?o.segments.filter(function(x){return !x.end}).map(function(x){return segDisp(x)}).join('、'):'';
+  var meta=o?('<span class="amtline">'+money2(totals(o).cash)+'</span> · 單號 '+orderNo(o)+' · '+hm(o.openedAt)+'開 · 已開 '+(elapsed>=60?(elapsed/60).toFixed(1)+'h':elapsed+'分')+(dupN>1?' · ⚠重複單'+dupN+'張':'')+'<span class="prnames inroom">公關 '+inN+' 位'+(prNames?'：'+esc(prNames):'')+'</span>'):(holdOrder?'<span class="amtline">'+money2(totals(holdOrder).cash)+'</span> · 掛單待回':'');
   var hold=holdOrder?holdInfo(holdOrder):null;
   var holdHtml=hold?'<span class="holdmark '+(hold.level==='overdue'?'overdue':'')+'">掛單中 · '+(hold.remain<0?'逾期 '+(-hold.remain)+' 天':hold.remain===0?'今天要回':'剩 '+hold.remain+' 天')+'</span>':'';
   return '<button class="room stcard-'+st+'" onclick="openRoom(\''+r.id+'\')"><div class="mgr">'+esc((o||holdOrder)?'幹部 '+(o?o.managerName:holdOrder.managerName):'')+'</div>'+
    '<div class="numrow"><span class="num">'+r.num+'</span><span class="st st-'+st+'">'+st+'</span></div>'+
-   (o?'<div class="amtline"><small>進行中應收</small>'+money2(totals(o).cash)+'</div>':holdOrder?'<div class="amtline"><small>掛單應收</small>'+money2(totals(holdOrder).cash)+'</div>':'')+
+
    '<div class="meta">'+meta+holdHtml+'</div></button>';
  }).join('')+'</div>';
  setHtml($('main'),html);
@@ -1339,7 +1418,7 @@ function pinPad(which){
        document.querySelectorAll('.keypad button').forEach(function(b){b.disabled=false;});
        return;
      }
-     _verifying=false;token=r.token;role=r.role;mode=which;data=r.data;_fullReady=!isViewer&&!r.data._lite;lastLoadAt=Date.now();var lu=$('lastUpd');if(lu)lu.textContent='最後更新 '+new Date(lastLoadAt).toLocaleTimeString('zh-TW',{hour12:false});
+     _verifying=false;token=r.token;role=r.role;mode=which;data=r.data;_fullReady=!isViewer&&!r.data._lite;lastLoadAt=Date.now();_adminOnline=true;updateLastUpd();
      sessionStorage.setItem('ktvToken',token);sessionStorage.setItem('ktvRole',role);
      if(isViewer){
        if(!data||!Array.isArray(data.rooms)){busy=false;$('pinErr').textContent='伺服器資料格式異常';go.disabled=false;go.classList.remove('busy');go.textContent=goLabel;if(cancel)cancel.disabled=false;document.querySelectorAll('.keypad button').forEach(function(b){b.disabled=false;});return;}
@@ -2952,6 +3031,16 @@ document.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===22
 });
 load();
 setInterval(function(){if(mode==='viewer'&&token&&!document.hidden)loadViewer();},5000); /* 看台每5秒自動更新 */
-setInterval(function(){if(!token||mode==='viewer'||document.hidden||$('modal').innerHTML||_saveBusy>0)return;var ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;load();},30000);
+function autoRefreshBlocked(){ /* 回傳跳過原因，空字串=可刷新；操作中不打斷 */
+ if(!token||mode!=='admin')return '未登入會計';
+ if(document.hidden)return '分頁在背景';
+ if(adminTab!=='rooms'||currentRoom)return '不在包廂牆';
+ if($('modal').innerHTML)return '彈窗開啟';
+ if(_saveBusy>0||_syncing)return '同步處理中';
+ if(_loadBusy)return '上一輪未回';
+ var ae=document.activeElement;
+ if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable))return '正在輸入';
+ return '';}
+setInterval(function(){if(autoRefreshBlocked())return;load(true);},5000); /* 會計包廂牆每5秒自動更新（lite合併），離線保留畫面、恢復自動續刷 */
 </script>
 </body></html>
