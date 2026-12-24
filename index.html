@@ -1591,6 +1591,33 @@ button.dish .price{font-size:11px!important}
 .todaybox b{font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
 .todaybox .ts{font-size:11px;color:#64748b;line-height:1.35}
 @media(max-width:699px){.today3{gap:5px}.todaybox{padding:6px 8px}.todaybox b{font-size:16px}.todaybox .ts{font-size:10px}}
+
+/* ===== 公關類型按鈕點選（2026-12-25）：預設順看，按鈕選，不用下拉 ===== */
+.typebtns{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}
+.typebtns button{width:auto!important;min-width:0!important;min-height:40px!important;height:40px!important;
+ padding:2px 1px!important;font-size:13px!important;font-weight:800;line-height:1.15!important;
+ white-space:nowrap!important;touch-action:manipulation;background:#fff!important;
+ border:1.5px solid #9db8dd!important;color:#245a9c!important;border-radius:8px!important}
+.typebtns button.on{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+.typebtns button:disabled{opacity:.45}
+@media(max-width:699px){.typebtns button{min-height:36px!important;height:36px!important;font-size:12px!important}}
+
+/* ===== 包廂牆上方公關狀態列（2026-12-25）：薄一排，點了看全部名單 ===== */
+.prstatusbar{display:flex;gap:6px;margin:0 0 6px}
+.prstatusbar button{flex:1;min-height:38px;height:38px;padding:2px 4px;font-size:14px;font-weight:800;white-space:nowrap;border-radius:10px;background:#fff;border:1.5px solid #c9d6e8;color:#245a9c;touch-action:manipulation}
+.prstatusbar button b{font-size:17px}
+.prstatusbar .ps-in{border-color:#7fb3e8;background:#eaf3ff}
+.prstatusbar .ps-off{color:#66788f}
+.prstatusbar .ps-drunk{border-color:#e8a0a0;color:#c62828;background:#fff5f5}
+.prstatusbar + .rooms{height:calc(100dvh - 116px)!important}
+@media(max-width:699px){.prstatusbar button{min-height:34px;height:34px;font-size:12px}.prstatusbar button b{font-size:15px}.prstatusbar + .rooms{height:calc(100dvh - 106px)!important}}
+.allstaff{max-height:62dvh;overflow:auto;text-align:left}
+.allstaff h4{margin:12px 0 4px;font-size:15px}
+.allstaff .asrow{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #e3ebf5;font-size:15px}
+.allstaff .asname{font-weight:800;flex:1;min-width:0}
+.allstaff .aswhere{color:#245a9c;font-weight:700;white-space:nowrap}
+.allstaff .drunkbtn{min-height:36px;height:36px;padding:2px 12px;font-size:13px;font-weight:800;border-radius:999px;background:#fff;border:1.5px solid #c9d6e8;color:#66788f;white-space:nowrap;touch-action:manipulation}
+.allstaff .drunkbtn.on{background:#c62828;border-color:#c62828;color:#fff}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><div class="mainnav" id="mainnav"></div><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1602,7 +1629,7 @@ button.dish .price{font-size:11px!important}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button id="updateBtn" onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0540'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0560'; /* 改版只改這行：日期-時間，越大越新 */
 var APK_VERSION_CODE=4; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
@@ -2347,6 +2374,49 @@ function confirmSimilar(title,list,cb,onCancel){
  $('simBack').onclick=function(){if(onCancel)onCancel();else closeModal();};
  setModalKeys(function(e){if(e.key==='Enter'&&e.target.id==='simReason'){$('simGo').click();return true;}if(e.key==='Escape'){$('simBack').click();return true;}return false;});
 }
+
+/* ===== 包廂牆上方公關狀態（2026-12-25）：上班/進包廂/下班/酒醉，點了看全部名單 ===== */
+function staffSegNow(sid){var found=null;(data.orders||[]).forEach(function(o){if(found||o.status!=='open')return;(o.segments||[]).forEach(function(sg){if(!found&&sg.staffId===sid&&!sg.end)found={order:o,seg:sg};});});return found;}
+function staffGroupOf(st){if(st.currentRoomId||st.status==='進包廂'||staffSegNow(st.id))return '進包廂';if(st.status==='下班')return '下班';if(st.status==='外出')return '外出';return '上班';}
+function prStatusBarHtml(){
+ var list=(data.staff||[]).filter(function(x){return x.active!==false});
+ var n={'上班':0,'進包廂':0,'下班':0,'外出':0},drunk=0;
+ list.forEach(function(st){n[staffGroupOf(st)]++;if(st.drunk)drunk++;});
+ return '<div class="prstatusbar">'+
+  '<button onclick="showAllStaffStatus()">上班 <b>'+n['上班']+'</b> 位</button>'+
+  '<button class="ps-in" onclick="showAllStaffStatus()">進包廂 <b>'+n['進包廂']+'</b> 位</button>'+
+  '<button class="ps-off" onclick="showAllStaffStatus()">下班 <b>'+n['下班']+'</b> 位</button>'+
+  '<button class="ps-drunk" onclick="showAllStaffStatus()">酒醉 <b>'+drunk+'</b> 位</button></div>';
+}
+function showAllStaffStatus(){
+ var list=(data.staff||[]).filter(function(x){return x.active!==false});
+ var groups=['進包廂','上班','外出','下班'],html='';
+ groups.forEach(function(g){
+  var rows=list.filter(function(st){return staffGroupOf(st)===g});
+  if(!rows.length)return;
+  html+='<h4>'+g+'（'+rows.length+' 位）</h4>'+rows.map(function(st){
+   var hit=staffSegNow(st.id),where='';
+   if(hit)where=hit.order.roomNum+' 包廂・'+(hit.seg.type||'');
+   else if(st.currentRoomId){var r=(data.rooms||[]).find(function(x){return x.id===st.currentRoomId});where=(r?r.num:'?')+' 包廂';}
+   return '<div class="asrow">'+(st.code?'<span class="codepill">'+esc(st.code)+'</span>':'')+
+    '<span class="asname">'+esc(staffDisp(st))+'</span>'+
+    (where?'<span class="aswhere">'+esc(where)+'</span>':'<span class="pill stxt-'+esc(st.status||g)+'">'+esc(g)+'</span>')+
+    '<button class="drunkbtn'+(st.drunk?' on':'')+'" onclick="toggleDrunk(\''+st.id+'\')">'+(st.drunk?'🍺 酒醉':'酒醉')+'</button></div>';
+  }).join('');
+ });
+ if(!html)html='<p class="muted">尚無公關</p>';
+ $('modal').innerHTML='<div class="modal"><div class="box"><h3>公關狀態（共 '+list.length+' 位）</h3>'+
+  '<div class="allstaff">'+html+'</div>'+
+  '<div class="row" style="margin-top:12px"><button class="primary grow" onclick="closeModal()">關閉</button></div></div></div>';
+ setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
+}
+function toggleDrunk(sid){
+ var st=(data.staff||[]).find(function(x){return x.id===sid});if(!st)return;
+ st.drunk=!st.drunk;save('staff',st);
+ toast(staffDisp(st)+(st.drunk?' 已標酒醉':' 取消酒醉'));
+ showAllStaffStatus();if(adminTab==='rooms'&&!currentRoom)renderRooms(),showAllStaffStatus();
+}
+
 var roomFilter='全部';
 function renderRooms(){
  if(mode==='cadre'){
@@ -2361,7 +2431,7 @@ function renderRooms(){
   setHtml($('main'),h);return;
  }
  var list=data.rooms.slice().sort(function(a,b){return a.num-b.num});
- var html='<div class="rooms">'+list.map(function(r){
+ var html=prStatusBarHtml()+'<div class="rooms">'+list.map(function(r){
   var o=activeOrder(r.id),st=roomStatus(r);
   var holdOrder=o&&o.hold?o:data.orders.find(function(x){return (x.roomId===r.id||x.roomNum===r.num)&&x.hold});
   var dupN=data.orders.filter(function(x){return x.roomNum===r.num&&x.status==='open'}).length;
@@ -2619,9 +2689,11 @@ function scrollOverlayTo(id){
  var el=$(id),ov=document.querySelector('#overlay .overlay');
  if(el&&ov)ov.scrollTo({top:Math.max(0,el.offsetTop-12),behavior:'smooth'});
 }
-function staffTypePref(sid){try{var m=JSON.parse(localStorage.getItem('ktvTypePrefs')||'{}');return TYPES.indexOf(m[sid])>=0?m[sid]:'坐檯'}catch(e){return '坐檯'}}
-function rememberStaffType(sid,t){try{var m=JSON.parse(localStorage.getItem('ktvTypePrefs')||'{}');m[sid]=t;localStorage.setItem('ktvTypePrefs',JSON.stringify(m))}catch(e){}}
-function typeOptions(sid){var cur=staffTypePref(sid);return TYPES.map(function(t){var lab=t+(t==='點台'?'（+3節）':(t==='小框'||t==='框檯')?'（24節）':(t==='內全'||t==='外全')?'（60節）':'');return '<option value="'+t+'"'+(t===cur?' selected':'')+'>'+lab+'</option>'}).join('')}
+var _selType={}; /* 本次點選的類型（不記上次）：每次進包廂預設順看 */
+function staffTypePref(sid){return TYPES.indexOf(_selType[sid])>=0?_selType[sid]:'順看'}
+function rememberStaffType(sid,t){if(TYPES.indexOf(t)>=0)_selType[sid]=t}
+function selectStaffType(sid,t,btn){rememberStaffType(sid,t);var box=btn&&btn.parentNode;if(box){var bs=box.querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].getAttribute('data-t')===t);}}
+function typeBtnsHtml(sid,disabled){var cur=staffTypePref(sid);return '<div class="typebtns" id="type-'+sid+'">'+TYPES.map(function(t){return '<button type="button" data-t="'+t+'" class="'+(t===cur?'on':'')+'" '+(disabled?'disabled':'')+' onclick="selectStaffType(\''+sid+'\',\''+t+'\',this)">'+t+'</button>'}).join('')+'</div>'}
 function forceReleaseStaff(sid){var st=data.staff.find(function(x){return x.id===sid});if(!st||!st.currentRoomId)return;confirmModal('強制釋放公關','確定強制釋放「'+esc(staffDisp(st))+'」？若有未出包廂段，會以現在時間結算該段並留紀錄。','確定釋放',function(){var now=Date.now(),orders=[];data.orders.filter(function(o){return o.status==='open'}).forEach(function(o){var hit=false;(o.segments||[]).forEach(function(sg){if(sg.staffId===sid&&!sg.end){var c=segCalc(sg.type,sg.start,now);sg.end=now;sg.seg=(sg.manualSeg!=null?segCountOf(sg,now):c.seg);sg.amount=(sg.manualAmount!=null?intAmt(sg.manualAmount):sg.seg*intAmt(segRate(sg)));hit=true;}});if(hit){o.edits=o.edits||[];o.edits.push(fmtTwTime(now)+' 強制釋放公關 '+st.name);orders.push(o);}});st.status='上班';st.currentRoomId='';save('staff',st);orders.forEach(function(o){save('orders',o,'強制釋放公關 '+st.name)});if(currentRoom)renderRoom();else render();toast('已釋放 '+staffDisp(st));});}
 function staffPickerHtml(roomId){
  var _pr=data.rooms.find(function(r){return r.id===roomId}),_pn=_pr?_pr.num:'';
@@ -2636,7 +2708,7 @@ function staffPickerHtml(roomId){
   return '<div class="staffcard"><div class="sc-head">'+(s.code?'<span class="codepill">'+esc(s.code)+'</span>':'')+'<span class="sc-name">'+esc(staffDisp(s))+'</span><span class="pill stxt-'+esc(s.status)+'">'+esc(s.status)+(room?'（'+room.num+'）':'')+'</span></div>'+
    (s.agencyId?'<div class="sc-note">'+esc(agencyName(s.agencyId))+'</div>':'')+
    (reason?'<div class="sc-note">'+reason+'</div>':'')+(otherNote?'<div class="sc-note">'+otherNote+'</div>':'')+
-   '<select id="type-'+s.id+'" onchange="rememberStaffType(\''+s.id+'\',this.value)" '+(reason?'disabled':'')+'>'+typeOptions(s.id)+'</select>'+
+   typeBtnsHtml(s.id,!!reason)+
    (reason?'<button class="lookdisabled" onclick="toast(\''+reason+'\')">進包廂</button>'
           :'<button onclick="enterRoom(\''+s.id+'\',\''+roomId+'\')">進 '+_pn+' 包廂</button>')+
    (((s.status==='下班'||s.status==='外出')||s.currentRoomId)?'<div class="sc-sub">'+((s.status==='下班'||s.status==='外出')?'<button onclick="setStaffStatus(\''+s.id+'\',\'上班\')">設上班</button>':'')+(s.currentRoomId?'<button class="danger" onclick="forceReleaseStaff(\''+s.id+'\')">強制釋放</button>':'')+'</div>':'')+'</div>';
@@ -2745,8 +2817,8 @@ function enterRoom(sid,roomId,opts){
  var o=activeOrder(roomId);
  if(!o){toast('這間還沒開包廂，先選幹部開包廂');return false;}
  if(!orderHasManager(o)){toast('這間還沒選幹部，不能進公關');return false;}
- var type=(opts&&opts.type)||($('type-'+sid)||{}).value||staffTypePref(sid);
- if(TYPES.indexOf(type)<0)type='坐檯';
+ var type=(opts&&opts.type)||staffTypePref(sid);
+ if(TYPES.indexOf(type)<0)type='順看';
  var movedFrom='';
  if(s.currentRoomId){
   var oldRoom=data.rooms.find(function(r){return r.id===s.currentRoomId});
@@ -2771,7 +2843,7 @@ function enterRoom(sid,roomId,opts){
   s.currentRoomId='';
  }
  if(s.status==='下班'||s.status==='外出'){s.status='上班';} /* 進包廂自動上班 */
- rememberStaffType(sid,type);
+ delete _selType[sid]; /* 進完清掉，下次預設順看 */
  var _eff=effectiveAgency(s,Date.now()); /* 段存當週生效經紀快照：週中換經紀本週仍歸舊經紀，下週才新經紀 */
  var _q=orderQuoteHourly(o); /* 公關進包廂照這張單的單別計價（1800→300/節、2400→400/節） */
  o.segments.push({id:uid('g'),staffId:sid,name:s.name,stageName:s.stageName||'',code:s.code||'',agencyId:_eff.id,agencyName:_eff.name,type:type,start:Date.now(),end:null,seg:0,amount:0,segRate:segFromHourly(_q),hourlyRate:_q});
@@ -3334,7 +3406,7 @@ function renderStaff(){
   var reason=s.status==='下班'?'下班中，不能進包廂':s.status==='外出'?'外出中，不能進包廂':''; /* 已在別間不擋，進包廂時問換房還是聽錯 */
   var h='<div class="staffcard"><div class="sc-head">'+(s.code?'<span class="codepill">'+esc(s.code)+'</span>':'')+'<span class="sc-name">'+esc(staffDisp(s))+'</span><span class="pill stxt-'+esc(s.status)+'">'+esc(s.status)+(room?'（'+room.num+'）':'')+'</span></div>';
   if(canOperate()){
-   h+='<select id="type-'+s.id+'" onchange="rememberStaffType(\''+s.id+'\',this.value)" '+(reason?'disabled':'')+'>'+typeOptions(s.id)+'</select>'+
+   h+=typeBtnsHtml(s.id,!!reason)+
    '<select id="room-'+s.id+'" '+(reason?'disabled':'')+'><option value="">請選擇包廂</option>'+
     data.rooms.slice().sort(function(a,b){return a.num-b.num}).map(function(r){return '<option value="'+r.id+'">'+r.num+'</option>'}).join('')+'</select>'+
    (reason?'<button class="lookdisabled" onclick="toast(\''+reason+'\')">進包廂</button>'
