@@ -1553,6 +1553,18 @@ button.dish .price{font-size:11px!important}
  min-height:32px;padding:2px 9px;border-radius:999px;background:#eef3fb;border:1.5px solid #9db8dd;
  color:#245a9c;font-size:11px!important;font-weight:800;line-height:1.3}
 @media(max-width:699px){.mgrsigned{min-height:28px;padding:1px 7px;font-size:10px!important}}
+/* ===== 報價單別 1800單/2400單（2026-12-25）：使用中旁邊切換，預設前一個1800 ===== */
+.quotebtns{display:inline-flex!important;align-items:center;gap:0;flex:none;white-space:nowrap}
+.quotebtns button{display:inline-flex!important;align-items:center;justify-content:center;flex:none;white-space:nowrap;
+ min-height:36px!important;height:36px;padding:2px 10px!important;border-radius:0!important;
+ border:1.5px solid #9db8dd!important;background:#fff!important;color:#245a9c!important;
+ font-size:12px!important;font-weight:800;line-height:1.3;touch-action:manipulation;cursor:pointer}
+.quotebtns button:first-child{border-radius:999px 0 0 999px!important}
+.quotebtns button:last-child{border-radius:0 999px 999px 0!important}
+.quotebtns button+button{border-left:none!important}
+.quotebtns button.on{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+.quotebtns button.quoteedit{padding:2px 8px!important;color:#475569!important}
+@media(max-width:699px){.quotebtns button{min-height:32px!important;height:32px;padding:2px 7px!important;font-size:10px!important}}
 
 /* ===== 節數鈕橫排＋今日三格（2026-12-25 平板截圖）：節數鈕變直排鬼樣 =====
    病因：.staffcard button{width:100%} 把 segadj 三顆鈕各撐全寬，flex 擠壓下
@@ -1590,7 +1602,7 @@ button.dish .price{font-size:11px!important}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button id="updateBtn" onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0520'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0530'; /* 改版只改這行：日期-時間，越大越新 */
 var APK_VERSION_CODE=4; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
@@ -2106,6 +2118,53 @@ function activeOrder(roomId){return data.orders.find(function(o){return o.roomId
 function mgrPresent(o){return !o||o.managerPresent!==false} /* 舊單沒這欄預設在場；開包廂寫 true，點切換改 false/true */
 function mgrPresentBadge(o){var on=mgrPresent(o);return '<span class="mgrpresentbadge '+(on?'on':'off')+'">'+(on?'● 在場':'○ 不在場')+'</span>'}
 function mgrPresentBtn(o){var on=mgrPresent(o);return '<button type="button" class="mgrpresent '+(on?'on':'off')+'" aria-pressed="'+on+'" title="點切換幹部在場狀態" onclick="toggleManagerPresent()">'+(on?'● 在場':'○ 不在場')+'</button>'}
+/* 報價單別：整張單一個一小時報價，1800單→300/節、2400單→400/節，新單預設前一個1800。
+   舊單沒存 quoteHourly 就照第一位公關現有報價顯示（不偷改代支），切換才全單重算。 */
+function orderQuoteHourly(o){
+ var h=o&&Number(o.quoteHourly);
+ if(isFinite(h)&&h>0)return Math.round(h);
+ var sg=o&&(o.segments||[])[0];
+ if(sg){var sh=Number(sg.hourlyRate);return (isFinite(sh)&&sh>0)?Math.round(sh):segHourly(sg);}
+ return 1800;
+}
+function quoteBtnsHtml(o){
+ if(!o)return '';
+ var q=orderQuoteHourly(o),opts=[1800,2400];
+ if(opts.indexOf(q)<0)opts.push(q); /* 改過的自訂金額多一顆顯示目前單別 */
+ if(!canOperate())return '<span class="mgrsigned">'+q+'單・'+segFromHourly(q)+'/節</span>';
+ return '<span class="quotebtns" role="group" aria-label="報價單別">'+opts.map(function(h){
+  return '<button type="button" class="'+(h===q?'on':'')+'" aria-pressed="'+(h===q)+'" title="切換成'+h+'單（一節'+segFromHourly(h)+'），代支重算" onclick="setQuoteHourly('+h+')">'+h+'單</button>';
+ }).join('')+'<button type="button" class="quoteedit" title="修改單別金額（一小時）" onclick="editQuoteHourly()">改金額</button></span>';
+}
+function applyQuoteHourly(o,h){
+ h=Math.round(Number(h));
+ if(!isFinite(h)||h<=0){toast('單別金額要是大於0的整數');return;}
+ var old=orderQuoteHourly(o),rate=segFromHourly(h),now=Date.now();
+ o.quoteHourly=h;
+ (o.segments||[]).forEach(function(sg){
+  var seg=segCountOf(sg,now);
+  sg.segRate=rate;sg.hourlyRate=h;
+  if(sg.manualSeg!=null||sg.manualAmount!=null)sg.manualAmount=seg*rate; /* 手改節數照新手改代支重算 */
+  if(sg.end)sg.amount=seg*rate; /* 已出場段代支跟著新單別重算 */
+ });
+ o.edits=o.edits||[];o.edits.push(fmtTwTime(now)+' 報價單別 '+old+'單 → '+h+'單（一節'+rate+'），代支重算 '+money2(totals(o).segGross));
+ saveOrder(o,'報價單別 '+o.roomNum+' '+h+'單');
+ toast(o.roomNum+' '+h+'單，一節'+rate+'，代支 '+money2(totals(o).segGross));
+}
+function setQuoteHourly(h){
+ if(!canOperate()){toast('只有會計能切換單別');return;}
+ var o=curOrder();if(!o){toast('這間還沒開包廂');return;}
+ if(orderQuoteHourly(o)===h&&o.quoteHourly===h){toast('已經是'+h+'單');return;}
+ applyQuoteHourly(o,h);
+}
+function editQuoteHourly(){
+ if(!canOperate()){toast('只有會計能改單別金額');return;}
+ var o=curOrder();if(!o){toast('這間還沒開包廂');return;}
+ numPad('改單別金額｜一小時',orderQuoteHourly(o),function(v){
+  if(!isFinite(v)||v<=0||Math.round(v)!==v){toast('單別金額要是大於0的整數');return;}
+  closeModal();applyQuoteHourly(o,v);
+ });
+}
 /* 今日簽單：計入今日營業日（Asia/Taipei 07:00切日，acctDate與報表/日帳條一致）的已結帳/已消帳單，
    金額＝結帳單現金合計 totals().cash（刷卡加收不算簽單、進行中/取消不算）。 */
 function signedKey(o){return o&&o.managerId?('id:'+o.managerId):('name:'+((o&&o.managerName)||'（未填幹部）'))}
@@ -2501,7 +2560,7 @@ function renderRoom(keepScroll){
  var html='<div class="overlay"><div class="roomhead">';
  html+='<div class="row roomtitlerow"><button class="backbtn" onclick="closeRoom()">← 返回</button><div class="big">'+r.num+' 包廂</div>'+
   (o?'<div class="pill">幹部 '+esc(o.managerName)+'</div>'+(op?mgrPresentBtn(o):mgrPresentBadge(o))+mgrSignedBadge(o):'')+
-  '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div></div>';
+  '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div>'+(o?quoteBtnsHtml(o):'')+'</div>';
  html+='<div class="roomtabs'+(op?'':' cadre')+'">'+tabs.map(function(t){
    return '<button class="'+(roomTab===t[0]?'on':'')+'" onclick="setRoomTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div></div>';
 
@@ -2664,7 +2723,7 @@ function openOrder(mid){
  if(activeOrder(r.id)){toast(r.num+' 已有進行中訂單，不能重複開單');roomTab='staff';renderRoom(false);return;}
  var _now=Date.now();
  var o={id:uid('o'),orderNo:makeOrderNo(_now,r.num),roomId:r.id,roomNum:r.num,managerId:mid,managerName:m.name,managerGroup:String(m.group||'').trim(),managerCode:String(m.code||'').trim(),bizDate:bizDate(_now),
-  openedAt:_now,managerPresent:true,managerPresentAt:_now,status:'open',items:fixedOrderItems(),segments:[],edits:[],discount:0,cadreBill:null,payment:null};
+  openedAt:_now,managerPresent:true,managerPresentAt:_now,quoteHourly:1800,status:'open',items:fixedOrderItems(),segments:[],edits:[],discount:0,cadreBill:null,payment:null};
  dishCat='全部';data.orders.push(o);r.manual=false;r.status='使用中';
  if(view==='rooms')renderRooms();
  roomTab='staff';renderRoom(false);
@@ -2713,7 +2772,8 @@ function enterRoom(sid,roomId,opts){
  if(s.status==='下班'||s.status==='外出'){s.status='上班';} /* 進包廂自動上班 */
  rememberStaffType(sid,type);
  var _eff=effectiveAgency(s,Date.now()); /* 段存當週生效經紀快照：週中換經紀本週仍歸舊經紀，下週才新經紀 */
- o.segments.push({id:uid('g'),staffId:sid,name:s.name,stageName:s.stageName||'',code:s.code||'',agencyId:_eff.id,agencyName:_eff.name,type:type,start:Date.now(),end:null,seg:0,amount:0,segRate:segRate(s),hourlyRate:segHourly(s)});
+ var _q=orderQuoteHourly(o); /* 公關進包廂照這張單的單別計價（1800→300/節、2400→400/節） */
+ o.segments.push({id:uid('g'),staffId:sid,name:s.name,stageName:s.stageName||'',code:s.code||'',agencyId:_eff.id,agencyName:_eff.name,type:type,start:Date.now(),end:null,seg:0,amount:0,segRate:segFromHourly(_q),hourlyRate:_q});
  s.status='進包廂';s.currentRoomId=roomId;
  logRecentOp('進包廂',o.roomNum,s.code,staffDisp(s),type,movedFrom?('自 '+movedFrom+' 轉檯'):'');
  if(currentRoom)renderRoom();else render();
