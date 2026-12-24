@@ -39,6 +39,9 @@ function doPost(e){
       if(which==='admin'&&getCfg_('viewerHash')&&checkPin_('viewer',String(body.pin)))
         return json_({ok:false,error:'會計密碼不能與看台密碼相同'});
       setPin_(which,String(body.pin));
+      /* 改密碼後舊登入失效（保留目前這台），看台密碼外洩時改完立刻踢掉舊螢幕 */
+      var _sh=sheet_('sessions'),_rows=_sh.getDataRange().getValues();
+      for(var _i=_rows.length-1;_i>=1;_i--) if(_rows[_i][1]===which&&_rows[_i][0]!==body.token) _sh.deleteRow(_i+1);
       addLog_('admin','修改'+(which==='counter'?'櫃檯':which==='viewer'?'看台':'管理員')+'密碼');
       return json_({ok:true});
     }
@@ -65,7 +68,10 @@ function login_(body){
   }
   setCfg_(role+'Fails','0');
   var token=Utilities.getUuid()+Utilities.getUuid();
-  var sh=sheet_('sessions'); sh.appendRow([token,role,String(now+8*3600000)]);
+  var sh=sheet_('sessions');
+  var _sr=sh.getDataRange().getValues();
+  for(var _si=_sr.length-1;_si>=1;_si--) if(Number(_sr[_si][2])<now) sh.deleteRow(_si+1); /* 清過期 session，避免 sessions 表一直長大拖慢每次驗證 */
+  sh.appendRow([token,role,String(now+8*3600000)]);
   addLog_(role,'登入成功');
   return json_({ok:true,token:token,role:role,data:stateFor_(role,role==='admin')}); /* 會計登入第一段只回包廂牆必需，舊單/logs 背景補 */
 }
@@ -235,8 +241,10 @@ function validateItem_(col,item,old,simOrders){
     for(var i=0;i<items.length;i++)
       if(!intAmtOk_(items[i].price)||!intAmtOk_(items[i].qty)) return '金額錯誤：品項價格／數量需為非負整數';
     var segs=item.segments||[];
-    for(var j=0;j<segs.length;j++)
+    for(var j=0;j<segs.length;j++){
       if(!intAmtOk_(segs[j].amount)||!intAmtOk_(segs[j].seg)) return '金額錯誤：公關節數／代支需為非負整數';
+      if(segs[j].end&&segs[j].start&&Number(segs[j].end)<Number(segs[j].start)) return '資料錯誤：公關出場時間早於進場時間';
+    }
     if(item.payment&&!intAmtOk_(item.payment.received)) return '金額錯誤：實收需為非負整數';
     if(item.settlement&&!intAmtOk_(item.settlement.received)) return '金額錯誤：消帳實收需為非負整數';
     /* 新開單／恢復取消單時，同包廂不能已有另一張進行中單 */

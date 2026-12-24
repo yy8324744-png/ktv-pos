@@ -876,7 +876,7 @@ function setHtml(el,html){if(!el)return false;var h=5381;for(var i=0;i<html.leng
 function money2(n){n=Number(n)||0;return (n<0?'-$':'$')+money(Math.abs(n))}
 function itemName(i){return i.name==='香菸'?'香菸（'+money(i.price)+'）':i.name}
 function prodName(p){return p.name==='香菸'?'香菸（'+money(p.price)+'）':p.name}
-function uid(p){return p+Date.now()+Math.floor(Math.random()*9999)}
+function uid(p){return p+Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36)} /* 同毫秒連開多筆也不易撞 id */
 function orderNo(o){return String((o&&o.id)||'').slice(-6)} /* 短單號：沿用現有 id 後6碼，舊單不改結構 */
 function matchOrderNo(o,q){q=String(q||'').trim().toLowerCase().replace(/^[#\s]+/,'');if(!q)return true;var id=String((o&&o.id)||'').toLowerCase();return id.indexOf(q)>=0||orderNo(o).toLowerCase().indexOf(q)>=0;}
 var _twFmt=null;
@@ -1021,19 +1021,20 @@ function markBlockedOps(list){
 }
 function isolateOps(ops,firstErr){
  /* 一批被拒時逐筆重送隔離：被拒事件綁單號停住，不相關的單照常同步 */
- var chain=Promise.resolve(),okQids={},results=[],blocked=[];
+ var chain=Promise.resolve(),okQids={},results=[],blocked=[],netFail=[];
  ops.forEach(function(op){chain=chain.then(function(){
   var copy=JSON.parse(JSON.stringify(op));delete copy._blocked;delete copy._blockedAt;
   return rawApi(copy).then(function(rr){
    if(rr&&rr.ok){okQids[op._qid]=1;if(rr.results)results=results.concat(rr.results);}
    else blocked.push({op:op,err:(rr&&rr.error)||firstErr});
-  }).catch(function(){blocked.push({op:op,err:'連線失敗'});});
+  }).catch(function(){netFail.push(op);}); /* 連線失敗不是被拒：保留待同步，恢復自動重送，不逼人工處理 */
  });});
  return chain.then(function(){
   setPendingOps(pendingOps().filter(function(x){return !okQids[x._qid]}));
   if(blocked.length)markBlockedOps(blocked);
   applySyncResults(results);cacheSaveData();updateSyncPill();
   if(blocked.length)toast('有 '+blocked.length+' 筆同步被拒已隔離，其他單照常同步；點上方「同步被拒」處理');
+  if(netFail.length){scheduleSyncRetry();return;}
   if(pendingOps().some(function(x){return !x._blocked}))return flushSync();
  });
 }
@@ -1055,7 +1056,7 @@ function flushSync(manual){
  }
  function finishErr(r){
    var err=String((r&&r.error)||'同步失敗');
-   if(/需要密碼|只有|權限|登入|解鎖/.test(err)){done();_syncBlocked=true;updateSyncPill();toast('同步被拒（'+err+'），佇列已保留，請重新登入後再同步');return r;}
+   if(/登入已過期|需要密碼|解鎖/.test(err)) /* 只有管理員可…這類單筆權限錯誤走隔離，不停全部同步 */{done();_syncBlocked=true;updateSyncPill();toast('同步被拒（'+err+'），佇列已保留，請重新登入後再同步');return r;}
    if(ops.length>1){ /* 逐筆隔離，不讓一筆擋住全部 */
      return isolateOps(ops,err).then(function(v){done();updateSyncPill();return v;},function(e){done();updateSyncPill();throw e;});
    }
@@ -1251,9 +1252,14 @@ function loadViewer(){
 function mergeLite(lite){
  /* 第二段已補齊後，定期更新只合併第一段資料，舊單/logs 保留不被洗掉 */
  ['rooms','managers','staff','agencies','products'].forEach(function(c){data[c]=lite[c];});
- var byId={};data.orders.forEach(function(o){byId[o.id]=o;});
+ var byId={},liteIds={},pendIds={};
+ lite.orders.forEach(function(o){liteIds[o.id]=1;});
+ pendingOps().forEach(function(op){if(op.collection==='orders')pendIds[op.item?op.item.id:op.id]=1;});
+ data.orders.forEach(function(o){
+  /* lite 必含進行中+掛單：本機進行中/掛單在 lite 消失且無待同步＝已被其他裝置刪除/結束，移除幽靈單；舊已結帳單保留 */
+  if((o.status==='open'||o.hold)&&!liteIds[o.id]&&!pendIds[o.id])return;
+  byId[o.id]=o;});
  lite.orders.forEach(function(o){byId[o.id]=o;});
- /* lite 中消失的進行中單（已被結帳且逾14天不可能）以 lite 為準移除進行中舊影 */
  data.orders=Object.keys(byId).map(function(k){return byId[k];});
 }
 function fetchFull(){
@@ -1873,6 +1879,7 @@ function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===curren
 function enterRoom(sid,roomId,opts){
  var s=data.staff.find(function(x){return x.id===sid});
  if(!s)return;
+ if(s.active===false){toast('這位公關已停用，不能進包廂');return false;}
  if(!roomId){toast('請先選擇包廂');return false;}
  if(s.currentRoomId===roomId){toast('已在這間包廂，不可重複進');return false;}
  var o=activeOrder(roomId);
