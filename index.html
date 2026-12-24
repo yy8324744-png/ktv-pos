@@ -1715,8 +1715,8 @@ button.dish .price{font-size:11px!important}
 <div id="localUpdOverlay" role="alert" aria-live="polite"><div class="t" id="localUpdTitle">更新中</div><div class="d" id="localUpdDetail"></div><div class="bar"><i id="localUpdFill"></i></div><div class="src" id="localUpdSrc"></div></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0740'; /* 改版只改這行：日期-時間，越大越新 */
-var APK_VERSION_CODE=8; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
+var APP_VERSION='20261225-0750'; /* 改版只改這行：日期-時間，越大越新 */
+var APK_VERSION_CODE=9; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -4788,7 +4788,7 @@ setInterval(function(){if(autoRefreshBlocked())return;load(true);},3000); /* 會
 var _newVersion=null,_newApkCode=0,_needApk=false,_newApkSha='',_newIndexSha='',_updateDismissedFor=null,_swReg=null;
 function installedApkCode(){try{return (window.AndroidPrinter&&AndroidPrinter.getVersionCode)?Number(AndroidPrinter.getVersionCode())||0:0;}catch(e){return 0;}}
 var _apkDlAt=0;
-window.__updateProgress=function(pct,msg){if(typeof setUpdProgress==='function')setUpdProgress(pct,msg);var b=$('updateBtn');if(b){b.textContent=msg||('下載中 '+pct+'%');if(msg&&/失敗|允許|完成|再按|改用|安裝|取消|驗證/.test(msg)){b.disabled=false;_apkDlAt=0;}}var t=$('updateText');if(t&&msg)t.textContent=msg;};
+window.__updateProgress=function(pct,msg){if(typeof setUpdProgress==='function')setUpdProgress(pct,msg);var b=$('updateBtn');if(b){b.textContent=msg||('下載中 '+pct+'%');if(msg&&/失敗|允許|完成|再按|改用|安裝|取消|驗證|自動繼續/.test(msg)){b.disabled=false;_apkDlAt=0;}}var t=$('updateText');if(t&&msg)t.textContent=msg;};
 (function(){var v=$('appVer');if(v)v.textContent='v'+APP_VERSION;})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
@@ -4831,7 +4831,7 @@ function fetchUpdateInfo(){
 function cloudOff(){try{return localStorage.getItem('ktvCloudOff')==='1';}catch(e){return false;}}
 function checkForUpdate(){
  if(cloudOff())return; /* 雲端關閉：不連GitHub/更新雲端，只走平板本機接口 */
- if(!updSource())return; /* 沒填更新來源就不主動向外查 */
+ /* 沒填來源＝目前網站，一樣主動查（舊版在這裡直接return，橫幅永遠不跳、SHA也沒拿到） */
  if(document.hidden||!navigator.onLine)return;
  if(_swReg&&_swReg.update)_swReg.update().catch(function(){});
  fetchUpdateInfo().then(function(info){
@@ -4886,7 +4886,7 @@ function browserDownloadApk(apkUrl){ /* 跳瀏覽器直接下載：舊APK的WebV
  document.body.appendChild(a);a.click();a.remove();
 }
 function downloadApkFromMenu(){ /* 選單「更新APK」：按了直接下載，不被同步/彈窗擋下 */
- if(cloudOff()){toast('雲端已關閉，只走本機接口上傳APK');return;}
+ if(cloudOff())toast('雲端關閉中，你按了更新APK，這次照樣下載'); /* 手動按的不能默默擋掉（舊版按多次沒反應主因） */
  var apkUrl=updApkUrl();
  if(window.AndroidPrinter&&AndroidPrinter.downloadAndInstall){ /* 新APK：原生下載，下完跳安裝確認 */
   var b=$('updateBtn');if(b&&b.disabled&&Date.now()-_apkDlAt<60000){toast('APK下載中，請稍等');return;} /* 防連按，但卡死超過60秒可重按，不默默沒反應 */_apkDlAt=Date.now();
@@ -4954,6 +4954,16 @@ function showRemoteUpdate(){
  +'</div>'
  +'<div class="row" style="margin-top:8px"><button class="grow" onclick="clearLocalWebUI()">回到線上版網頁</button></div>'
  +'<div class="muted">固定名稱 http://ktv-pos.local:18080/（同網路）；部分電腦解析不到 .local 就用目前位址或離線包「找平板」掃描。外面連進來需公開位址／路由器轉送 18080／DDNS，NAT 擋住沒轉送就直連不到。登入限次、APK 驗簽名。</div>'
+ +'<hr style="border:0;border-top:1px solid #d7e2f0;margin:12px 0">'
+ +'<label style="font-weight:900">身分碼找平板（不在同一網路也找得到）</label>'
+ +'<div class="muted" id="presenceInfo">讀取中…</div>'
+ +'<input class="updsrc" id="presenceEndpoint" placeholder="外面連得到的位址（選填，例 http://你的DDNS:18080/）" autocomplete="off" inputmode="url">'
+ +'<div class="updbtns">'
+ +'<button onclick="copyPresenceCode()">複製身分碼</button>'
+ +'<button onclick="savePresenceEndpoint()">儲存位址並報到</button>'
+ +'<button onclick="publishPresenceUI()">立刻報到</button>'
+ +'</div>'
+ +'<div class="muted">平板每60秒自動向公開碰面點報到加密位置。把身分碼給信任的AI，它就能找到平板；身分碼等同鑰匙，不要公開。</div>'
  +'<div class="updbtns">'
  +'<button class="primary" id="updCheckBtn" onclick="checkRemoteUpdate()">檢查更新</button>'
  +'<button onclick="saveUpdSource()">儲存來源</button>'
@@ -4995,6 +5005,7 @@ function refreshLocalInfo(){
    +'<br>處理：'+esc((j.processing?j.processing.detail+' '+j.processing.percent+'%':j.status||''))
    +'<br>密碼：'+(j.hasPassword?'已設定':'未設定')+'　網頁：'+(j.localWeb?'本機上傳版':'線上版');
  }catch(e){el.textContent='讀不到本機接口狀態（APK 太舊）';}
+ refreshPresenceInfo();
 }
 /* 連上直接顯示更新中：每秒看本機接口狀態，連接/登入/接收/驗證/完成/失敗都跳全屏提示。
    新APK原生已顯示時跳過，避免兩層重疊；舊APK靠這層。 */
@@ -5020,6 +5031,40 @@ function pollLocalUpdateOverlay(){
   else if(st==='connected'||st==='login')haptic('light');}
 }
 setInterval(pollLocalUpdateOverlay,1000);
+var _presenceCode='';
+function refreshPresenceInfo(){
+ var el=$('presenceInfo');if(!el)return;
+ if(!(window.AndroidPrinter&&AndroidPrinter.getPresenceInfo)){
+  el.textContent='舊APK沒有身分碼報到，更新APK後自動產生。';return;}
+ try{
+  var j=JSON.parse(AndroidPrinter.getPresenceInfo());
+  _presenceCode=j.code||'';
+  var ago=j.lastAt?Math.max(0,Math.round((Date.now()-j.lastAt)/1000))+'秒前':'尚未';
+  el.innerHTML='身分碼：<b style="word-break:break-all">'+esc(_presenceCode)+'</b>'
+   +'<br>報到狀態：'+esc(j.status||'')+'（上次 '+ago+'）';
+  var inp=$('presenceEndpoint');
+  if(inp&&document.activeElement!==inp&&!inp.value&&j.endpoint)inp.value=j.endpoint;
+ }catch(e){el.textContent='讀不到身分碼（APK 太舊）';}
+}
+function copyPresenceCode(){
+ if(!_presenceCode){toast('還沒有身分碼');return;}
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(_presenceCode).then(function(){toast('身分碼已複製');},
+   function(){toast(_presenceCode);});
+ else toast(_presenceCode);
+}
+function savePresenceEndpoint(){
+ if(!(window.AndroidPrinter&&AndroidPrinter.setPresenceEndpoint)){toast('要用新APK');return;}
+ var v=($('presenceEndpoint')?$('presenceEndpoint').value:'').trim();
+ if(v&&!/^https?:\/\//i.test(v)){toast('位址要以 http:// 或 https:// 開頭');return;}
+ toast(AndroidPrinter.setPresenceEndpoint(v));
+ setTimeout(refreshPresenceInfo,1500);
+}
+function publishPresenceUI(){
+ if(!(window.AndroidPrinter&&AndroidPrinter.publishPresence)){toast('要用新APK');return;}
+ toast(AndroidPrinter.publishPresence());
+ setTimeout(refreshPresenceInfo,1500);
+}
 function setLocalUpdateUI(on){
  if(!(window.AndroidPrinter&&AndroidPrinter.setLocalUpdate)){
   toast('要用平板 APK 才能開本機接口');return;}
