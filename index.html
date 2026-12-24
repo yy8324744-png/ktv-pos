@@ -1702,6 +1702,10 @@ button.dish .price{font-size:11px!important}
 .updsrc{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #b9c9de;border-radius:10px;margin:4px 0}
 .updbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .updbtns button{min-height:52px;font-size:17px;font-weight:900}
+.updDlLink{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:68px;margin:12px 0 4px;padding:14px 16px;border-radius:14px;background:linear-gradient(180deg,#1d9e57,#137333);color:#fff!important;font-size:22px;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 8px 20px rgba(19,115,51,.35);-webkit-tap-highlight-color:transparent}
+.updDlLink:active{transform:scale(.98)}
+.updDlHint{text-align:center;font-weight:800;color:#334155;margin:2px 0 8px}
+@media(max-width:699px){.updDlLink{min-height:64px;font-size:20px}}
 @media(max-width:699px){.updrows{grid-template-columns:1fr 1fr}.updcell .v{font-size:16px}.updbtns button{min-height:50px;font-size:16px}}
 </style></head><body class="locked">
 <header>
@@ -1715,7 +1719,7 @@ button.dish .price{font-size:11px!important}
 <div id="localUpdOverlay" role="alert" aria-live="polite"><div class="t" id="localUpdTitle">更新中</div><div class="d" id="localUpdDetail"></div><div class="bar"><i id="localUpdFill"></i></div><div class="src" id="localUpdSrc"></div></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0800'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0810'; /* 改版只改這行：日期-時間，越大越新 */
 var APK_VERSION_CODE=10; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
@@ -4953,8 +4957,27 @@ function setUpdConn(state,text){
  c.className='updconn '+(state==='ok'?'ok':state==='bad'?'bad':'wait');
  c.textContent=text;
 }
+function apkDirectUrl(){ /* 超連結直下載：照窗口目前填的來源組網址，破快取抓最新APK */
+ var inp=$('updSrcInput'),tokInp=$('updTokInput');
+ var base=updNormBase(inp?inp.value:updSource());
+ var u=base?new URL('ktv-pos.apk?v='+encodeURIComponent(APP_VERSION),base).href:updApkUrl();
+ var tok=tokInp?tokInp.value.trim():updToken();
+ if(base&&tok&&u.indexOf('token=')<0)u+=(u.indexOf('?')>=0?'&':'?')+'token='+encodeURIComponent(tok);
+ u+=(u.indexOf('?')>=0?'&':'?')+'t='+Date.now();
+ return u;
+}
+function apkDlClick(a){ /* 真超連結：先刷新網址；新APK用原生開外部瀏覽器，舊APK走連結本身觸發下載監聽開瀏覽器 */
+ var u=apkDirectUrl();a.href=u;
+ toast('開瀏覽器下載APK，下完按安裝');
+ setUpdProgress(0,'開瀏覽器下載APK，下完在通知／下載清單按安裝');
+ if(window.AndroidPrinter&&AndroidPrinter.openExternal){
+  try{if(AndroidPrinter.openExternal(u))return false;}catch(e){}
+ }
+ return true; /* 不攔截：href 本身就是下載連結 */
+}
 function showRemoteUpdate(){
  var inst=installedApkCode(),src=updSource(),tok=updToken();
+ var apkHref=updApkUrl()+(updApkUrl().indexOf('?')>=0?'&':'?')+'t='+Date.now();
  $('modal').innerHTML='<div class="modal"><div class="box updbox"><h3>遠端更新</h3>'
  +'<div class="updrows">'
  +'<div class="updcell"><div class="k">目前網頁版本</div><div class="v">v'+esc(APP_VERSION)+'</div></div>'
@@ -4964,6 +4987,8 @@ function showRemoteUpdate(){
  +'</div>'
  +'<div class="k" style="font-size:12px;font-weight:800;color:#66788f">處理進度</div>'
  +'<div class="updbar"><i id="updBarFill"></i></div><div class="updmsg" id="updMsg">準備檢查…</div>'
+ +'<a class="updDlLink" id="updDlLink" href="'+esc(apkHref)+'" download="ktv-pos.apk" onclick="return apkDlClick(this)">⬇ 直接下載APK</a>'
+ +'<div class="updDlHint">按上面超連結，開瀏覽器下載 ktv-pos.apk，下完按安裝</div>'
  +'<label style="font-weight:900">更新來源（不只 GitHub）</label>'
  +'<input class="updsrc" id="updSrcInput" value="'+esc(src)+'" placeholder="留空＝目前網站；或填電腦／平板／私人伺服器網址" autocomplete="off" inputmode="url">'
  +'<div class="muted">例：http://192.168.1.10:8080/ktv/　任何伺服器放 version.json＋index.html＋ktv-pos.apk 即可，平板有連網就主動向外檢查，不用外面連進平板。設定只存這台裝置。</div>'
@@ -4998,9 +5023,8 @@ function showRemoteUpdate(){
  +'<button onclick="saveUpdSource()">儲存來源</button>'
  +'<button id="updWebBtn" onclick="applyRemoteWebUpdate()">更新網頁</button>'
  +'<button onclick="downloadApkFromMenu()">更新APK</button>'
- +'<button onclick="browserDownloadApk(updApkUrl())">改用瀏覽器下載APK</button>'
  +'</div>'
- +'<div class="muted">按更新APK會顯示下載進度，下完跳安裝確認；沒跳出來就按「改用瀏覽器下載APK」，下完在通知按安裝。</div>'
+ +'<div class="muted">更新APK不行就按上面綠色超連結「直接下載APK」，下完在通知／下載清單按安裝。</div>'
  +'<div class="row" style="margin-top:10px"><button class="grow" onclick="closeModal()">關閉</button></div>'
  +'</div></div>';
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
