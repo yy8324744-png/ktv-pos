@@ -2,6 +2,13 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1d5fd6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KTV會計">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>KTV 會計系統</title>
@@ -873,15 +880,23 @@ h3{font-size:16px;margin:0 0 6px}
  .mainnav button:hover,.roomtabs button:hover,.subnav button:hover{filter:brightness(.97)}
  button:focus-visible,input:focus-visible,select:focus-visible,.room:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 }
+#appVer{font-size:11px;color:var(--muted);white-space:nowrap}
+#updateBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:90;display:none;align-items:center;gap:12px;background:#17233b;color:#fff;border-radius:999px;padding:10px 12px 10px 20px;box-shadow:0 12px 32px rgba(15,35,65,.4);font-weight:700;max-width:calc(100vw - 24px)}
+#updateBanner.show{display:flex}
+#updateBanner button{background:#f59e0b;border-color:#f59e0b;color:#17233b;min-height:44px;border-radius:999px;padding:8px 20px;font-weight:800}
+#updateBanner .ubx{background:transparent;border-color:transparent;color:#cbd5e1;min-height:44px;padding:8px 10px;box-shadow:none}
+@media print{#updateBanner{display:none!important}}
 </style></head><body class="locked">
 <header>
- <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="logoutBtn" onclick="lock()">登出</button></div>
+ <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="logoutBtn" onclick="lock()">登出</button></div>
 </header>
 <div class="modewrap"><div class="mainnav" id="mainnav"></div><div class="subnav" id="subnav"></div></div>
 <div class="hintbar" id="hintbar"></div>
 <main id="main"><div class="loadingtext">載入中…</div><div class="skel"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div></main>
+<div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
+var APP_VERSION='20261224-2303'; /* 改版只改這行：日期-時間，越大越新 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -3288,5 +3303,53 @@ function autoRefreshBlocked(){ /* 回傳跳過原因，空字串=可刷新；操
  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable))return '正在輸入';
  return '';}
 setInterval(function(){if(autoRefreshBlocked())return;load(true);},3000); /* 會計包廂牆每3秒自動更新（lite合併），上一輪未回跳過，離線保留畫面、恢復自動續刷 */
+/* ===== 線上更新（PWA）=====
+   每5分鐘與回到前景時抓線上 index 比對 APP_VERSION，有新版跳橫幅；
+   操作中（彈窗/輸入/同步中）不強制重載，按更新也會先擋下提示。 */
+var _newVersion=null,_updateDismissedFor=null,_swReg=null;
+(function(){var v=$('appVer');if(v)v.textContent='v'+APP_VERSION;})();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
+}
+function updateBusyReason(){
+ if($('modal').innerHTML)return '彈窗開啟中';
+ if(_syncing||_saveBusy>0)return '同步處理中';
+ var ae=document.activeElement;
+ if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable))return '正在輸入';
+ return '';
+}
+function checkForUpdate(){
+ if(document.hidden||!navigator.onLine)return;
+ if(_swReg&&_swReg.update)_swReg.update().catch(function(){});
+ fetch('index.html?ver='+Date.now(),{cache:'no-store'}).then(function(r){
+  if(!r.ok)throw new Error('http '+r.status);
+  return r.text();
+ }).then(function(html){
+  var m=html.match(/APP_VERSION\s*=\s*'([^']+)'/);
+  if(!m)return;
+  var online=m[1];
+  if(online>APP_VERSION){ /* 字串比對：YYYYMMDD-HHMM 字典序=時間序 */
+   _newVersion=online;
+   if(_updateDismissedFor!==online){
+    $('updateText').textContent='有新版 v'+online;
+    $('updateBanner').classList.add('show');
+   }
+  }
+ }).catch(function(){/* 離線或抓不到就下次再查，不打擾操作 */});
+}
+function dismissUpdate(){_updateDismissedFor=_newVersion;$('updateBanner').classList.remove('show');}
+function applyUpdate(){
+ var busy=updateBusyReason();
+ if(busy){toast('⚠ '+busy+'，先完成手邊操作再更新');return;}
+ var go=function(){location.replace(location.pathname+'?v='+encodeURIComponent(_newVersion||Date.now()));};
+ if(window.caches&&caches.keys){
+  caches.keys().then(function(keys){return Promise.all(keys.map(function(k){return caches.delete(k);}));})
+   .then(go).catch(go);
+ }else go();
+}
+setTimeout(checkForUpdate,8000); /* 開頁8秒後先查一次，不跟登入搶速度 */
+setInterval(checkForUpdate,5*60*1000); /* 之後每5分鐘查一次 */
+document.addEventListener('visibilitychange',function(){if(!document.hidden)checkForUpdate();}); /* 回到前景立刻查 */
+window.addEventListener('online',checkForUpdate);
 </script>
 </body></html>
