@@ -1302,8 +1302,11 @@ header{display:block!important;padding:4px 8px!important}
 @media print{#mobileMenuBtn{display:none!important}}
 
 /* ===== 結帳單就是只有單（2026-12-24）：畫面只顯示單本身，列印只印單 ===== */
-.billbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px auto 0;width:min(680px,100%);position:sticky;bottom:8px;background:#fff;padding:6px;border-radius:12px;box-shadow:0 -2px 12px rgba(0,0,0,.12);z-index:5}
-.billbtns button{min-height:48px!important;padding:6px 14px;font-size:15px;font-weight:700;border-radius:10px;flex:1 1 auto}
+.billbtns{display:flex;flex-direction:column;gap:6px;margin:8px auto 0;width:min(680px,100%);position:sticky;bottom:8px;background:#fff;padding:6px;border-radius:12px;box-shadow:0 -2px 12px rgba(0,0,0,.12);z-index:5}
+.billtools{display:flex;gap:6px;justify-content:center}
+.billtools button{min-height:36px!important;padding:4px 10px;font-size:13px;font-weight:600;border-radius:8px;flex:1 1 0;white-space:nowrap}
+.billpay{display:flex;gap:6px}
+.billpay button{min-height:56px!important;padding:8px 14px;font-size:17px;font-weight:800;border-radius:10px;flex:1 1 0;white-space:nowrap}
 .billbtns .cardpay{background:#1565c0;color:#fff;border-color:#1565c0}
 .billbtns .billweak{color:var(--muted);background:transparent;border-color:transparent;text-decoration:underline;font-weight:400}
 .modal .box.billbox{width:min(560px,100%);padding:8px;background:transparent;border:none;box-shadow:none}
@@ -1618,6 +1621,41 @@ button.dish .price{font-size:11px!important}
 .allstaff .aswhere{color:#245a9c;font-weight:700;white-space:nowrap}
 .allstaff .drunkbtn{min-height:36px;height:36px;padding:2px 12px;font-size:13px;font-weight:800;border-radius:999px;background:#fff;border:1.5px solid #c9d6e8;color:#66788f;white-space:nowrap;touch-action:manipulation}
 .allstaff .drunkbtn.on{background:#c62828;border-color:#c62828;color:#fff}
+
+/* ===== 公關格改寬、類型鈕不重疊（2026-12-25 平板截圖）：類型鈕重疊擠爆 =====
+   病因：公關格6欄太窄，類型鈕每欄寬度比兩個字還窄，nowrap文字溢出框外壓到隔壁顆。
+   修法：公關格改寬（平板橫/電腦4欄、平板直3欄、手機2欄，超寬螢幕5欄）；
+   類型鈕固定2排4顆、minmax(0,1fr)等分、寬度鎖100%不溢出，字完整顯示。 */
+.staffgrid,.roommain .staffgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+@media(min-width:1500px){.staffgrid,.roommain .staffgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(min-width:700px) and (orientation:portrait){.staffgrid,.roommain .staffgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:699px){.staffgrid,.roommain .staffgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}}
+.staffcard{min-width:0!important;overflow:hidden!important}
+.typebtns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;width:100%!important}
+.typebtns button{width:100%!important;max-width:100%!important;min-width:0!important;padding:2px 0!important;
+ font-size:14px!important;letter-spacing:0!important;white-space:nowrap!important;overflow:hidden!important}
+@media(max-width:699px){.typebtns button{font-size:13px!important}}
+@media print{.staffgrid,.roommain .staffgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+
+/* ===== 結帳單數字黏一起真病因（2026-12-25 平板截圖）：小費1000111000 =====
+   病因：前面 .receipt .editable{display:inline!important} 把可點改的 td 也變 inline，
+   td 不再是 table-cell，固定欄寬全部失效，四欄擠成一串。
+   修法：td/th 的 editable 強制回 table-cell（只有 span 維持 inline）；
+   四欄固定寬＋數字右對齊＋欄間留白，字再縮小。 */
+.receipt{font-size:clamp(11px,calc(10px + .25vw),13px)!important}
+.receipt td.editable,.receipt th.editable{display:table-cell!important;padding:2px 10px!important;min-height:0!important;line-height:1.35!important}
+.receipt span.editable{display:inline!important;padding:0!important}
+.receipt table.billitems,.receipt table.billsegs{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important}
+.receipt .billitems .cname{width:36%!important}.receipt .billitems .cprice{width:22%!important}
+.receipt .billitems .cqty{width:12%!important}.receipt .billitems .camt{width:30%!important}
+.receipt .billitems td,.receipt .billitems th{padding:2px 10px!important;vertical-align:top!important}
+.receipt .billitems td:first-child,.receipt .billitems th:first-child{padding-left:2px!important;text-align:left!important;overflow-wrap:anywhere}
+.receipt .billitems td.r,.receipt .billitems th.r{text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
+.receipt .billitems td:last-child,.receipt .billitems th:last-child{padding-right:2px!important}
+.receipt .billsegs td,.receipt .billsegs th{padding:2px 8px!important}
+.receipt .billsegs td.r,.receipt .billsegs th.r{text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
+@media(max-width:699px){.receipt td.editable,.receipt th.editable,.receipt .billitems td,.receipt .billitems th{padding:2px 6px!important}}
+@media print{.receipt{font-size:11px!important}.receipt td.editable,.receipt th.editable{display:table-cell!important;padding:1px 6px!important}}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><div class="mainnav" id="mainnav"></div><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1629,8 +1667,8 @@ button.dish .price{font-size:11px!important}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button id="updateBtn" onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0560'; /* 改版只改這行：日期-時間，越大越新 */
-var APK_VERSION_CODE=4; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
+var APP_VERSION='20261225-0610'; /* 改版只改這行：日期-時間，越大越新 */
+var APK_VERSION_CODE=5; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -2166,6 +2204,7 @@ function quoteBtnsHtml(o){
 function applyQuoteHourly(o,h){
  h=Math.round(Number(h));
  if(!isFinite(h)||h<=0){toast('單別金額要是大於0的整數');return;}
+ if(h%6!==0){toast('單別金額只能6的倍數（一節才整數），例1800、2100、2400');return;}
  var old=orderQuoteHourly(o),rate=segFromHourly(h),now=Date.now();
  o.quoteHourly=h;
  (o.segments||[]).forEach(function(sg){
@@ -2187,8 +2226,9 @@ function setQuoteHourly(h){
 function editQuoteHourly(){
  if(!canOperate()){toast('只有會計能改單別金額');return;}
  var o=curOrder();if(!o){toast('這間還沒開包廂');return;}
- numPad('改單別金額｜一小時',orderQuoteHourly(o),function(v){
+ numPad('改單別金額｜一小時（6的倍數）',orderQuoteHourly(o),function(v){
   if(!isFinite(v)||v<=0||Math.round(v)!==v){toast('單別金額要是大於0的整數');return;}
+  if(v%6!==0){toast('只能6的倍數，一節才整數。例1800、2100、2400');return;}
   closeModal();applyQuoteHourly(o,v);
  });
 }
@@ -2673,11 +2713,10 @@ function renderRoom(keepScroll){
   /* 結帳單頁就是只有單：不放品項卡/標題/其他區塊，單下方一排小按鈕（不進列印） */
   window._billOrderId=o.id;
   html+=receiptHtml(o,'bill');
-  html+='<div class="billbtns"><button onclick="printBill(\'bill\')">列印</button><button onclick="saveBillPdf()">存PDF</button><button onclick="blePrintBill()">藍牙列印</button>'+
-   (op?'<button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳 '+money2(t.cash)+'</button>'+
-       '<button class="cardpay" data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡結帳 '+money2(t.card)+'</button>'+
-       '<button onclick="holdOrder(\''+o.id+'\')">'+(o.hold?'改掛單':'掛單')+'</button>'+
-       '<button class="billweak" onclick="cancelOrder()">取消單</button>':'')+'</div>';
+  html+='<div class="billbtns"><div class="billtools"><button onclick="printBill(\'bill\')">🖨 列印</button><button onclick="saveBillPdf()">PDF</button><button onclick="blePrintBill()">藍牙</button>'+
+   (op?'<button onclick="holdOrder(\''+o.id+'\')">'+(o.hold?'改掛單':'掛單')+'</button><button class="billweak" onclick="cancelOrder()">取消單</button>':'')+'</div>'+
+   (op?'<div class="billpay"><button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳 '+money2(t.cash)+'</button>'+
+       '<button class="cardpay" data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡結帳 '+money2(t.card)+'</button></div>':'')+'</div>';
  }
  html+='</div></div></div>';setHtml($('overlay'),html);restoreOverlayScroll(prevScroll);
 }
@@ -3025,10 +3064,9 @@ function showBill(kind){kind='bill'; /* 只留結帳單 */
  if(!o)return;window._billOrderId=o.id;
  var _bt=totals(o),_canPay=(mode==='admin'&&o.status==='open');
  $('modal').innerHTML='<div class="modal"><div class="box billbox">'+receiptHtml(o,kind)+
-  '<div class="billbtns"><button onclick="printBill(\''+kind+'\')">列印</button><button onclick="saveBillPdf()">存PDF</button><button onclick="blePrintBill()">藍牙列印</button>'+
-  (_canPay?'<button class="primary" data-busy="結帳中…" onclick="checkoutOrder(\''+o.id+'\',\'現金\')">現金結帳 '+money2(_bt.cash)+'</button>'+
-  '<button class="cardpay" data-busy="結帳中…" onclick="checkoutOrder(\''+o.id+'\',\'刷卡\')">刷卡結帳 '+money2(_bt.card)+'</button>':'')+
-  '<button onclick="closeModal()">關閉</button></div></div></div>';
+  '<div class="billbtns"><div class="billtools"><button onclick="printBill(\''+kind+'\')">🖨 列印</button><button onclick="saveBillPdf()">PDF</button><button onclick="blePrintBill()">藍牙</button><button onclick="closeModal()">關閉</button></div>'+
+  (_canPay?'<div class="billpay"><button class="primary" data-busy="結帳中…" onclick="checkoutOrder(\''+o.id+'\',\'現金\')">現金結帳 '+money2(_bt.cash)+'</button>'+
+  '<button class="cardpay" data-busy="結帳中…" onclick="checkoutOrder(\''+o.id+'\',\'刷卡\')">刷卡結帳 '+money2(_bt.card)+'</button></div>':'')+'</div></div></div>';
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
 }
 function clearBillOverrides(){var o=data.orders.find(function(x){return x.id===window._billOrderId});if(!o)return;confirmModal('清除顯示修改','確定清除結帳單所有顯示修改，還原原始品名／金額／節數？記帳資料本來就未被改。','確定清除',function(){o.billDisplayOverrides={items:{},segments:{},edits:[]};save('orders',o,'清除結帳單顯示修改 '+o.roomNum).then(function(){showBill('bill');render();toast('已還原結帳單顯示');});},function(){showBill('bill');});}
@@ -4601,7 +4639,7 @@ setInterval(function(){if(autoRefreshBlocked())return;load(true);},3000); /* 會
    操作中（彈窗/輸入/同步中）不強制重載，按更新也會先擋下提示。 */
 var _newVersion=null,_newApkCode=0,_needApk=false,_updateDismissedFor=null,_swReg=null;
 function installedApkCode(){try{return (window.AndroidPrinter&&AndroidPrinter.getVersionCode)?Number(AndroidPrinter.getVersionCode())||0:0;}catch(e){return 0;}}
-window.__updateProgress=function(pct,msg){var b=$('updateBtn');if(b)b.textContent=msg||('下載中 '+pct+'%');var t=$('updateText');if(t&&msg)t.textContent=msg;};
+window.__updateProgress=function(pct,msg){var b=$('updateBtn');if(b){b.textContent=msg||('下載中 '+pct+'%');if(msg&&/失敗|允許|完成|再按/.test(msg))b.disabled=false;}var t=$('updateText');if(t&&msg)t.textContent=msg;};
 (function(){var v=$('appVer');if(v)v.textContent='v'+APP_VERSION;})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('sw.js').then(function(r){_swReg=r;}).catch(function(){});
@@ -4647,8 +4685,9 @@ function applyUpdate(){
   if(window.AndroidPrinter&&AndroidPrinter.downloadAndInstall){
    var b=$('updateBtn');if(b){b.disabled=true;b.textContent='下載中 0%';}
    toast('正在下載新版APP…');
-   if(!AndroidPrinter.downloadAndInstall(apkUrl)){if(b){b.disabled=false;b.textContent='下載更新';}toast('⚠ 下載啟動失敗，請再按一次');}
-  }else location.href=apkUrl; /* 舊APK沒有更新器：直接下載檔案，手動安裝這一次 */
+   var started=false;try{started=!!AndroidPrinter.downloadAndInstall(apkUrl);}catch(e){}
+   if(!started){if(b){b.disabled=false;b.textContent='下載更新';}browserDownloadApk(apkUrl);}
+  }else browserDownloadApk(apkUrl); /* 舊APK沒有更新器：跳瀏覽器直接下載，手動安裝這一次 */
   return;
  }
  var go=function(){location.replace(location.pathname+'?v='+encodeURIComponent(_newVersion||Date.now()));};
@@ -4657,21 +4696,30 @@ function applyUpdate(){
    .then(go).catch(go);
  }else go();
 }
-function downloadApkFromMenu(){ /* 選單「更新APK」：不用等新版橫幅，隨時按了就下載最新APK */
- var busy=updateBusyReason();
- if(busy){toast('⚠ '+busy+'，先完成手邊操作再更新');return;}
+function browserDownloadApk(apkUrl){ /* 跳瀏覽器直接下載：舊APK的WebView會吞掉隱形a download，改整頁導向觸發下載/外部瀏覽器 */
+ toast('正在下載APK…');
+ if(window.AndroidPrinter){ /* 在APK裡：導向apk網址，原生DownloadListener會開外部瀏覽器下載 */
+  location.href=apkUrl;return;
+ }
+ var a=document.createElement('a');a.href=apkUrl;a.download='ktv-pos.apk';a.target='_blank';a.rel='noopener';
+ document.body.appendChild(a);a.click();a.remove();
+}
+function downloadApkFromMenu(){ /* 選單「更新APK」：按了直接下載，不被同步/彈窗擋下 */
  var apkUrl=new URL('ktv-pos.apk?v='+encodeURIComponent(APP_VERSION),location.href).href;
- if(window.AndroidPrinter&&AndroidPrinter.downloadAndInstall){ /* APK內：原生下載，下完跳安裝確認 */
+ if(window.AndroidPrinter&&AndroidPrinter.downloadAndInstall){ /* 新APK：原生下載，下完跳安裝確認 */
   var b=$('updateBtn');if(b&&b.disabled)return; /* 防連按 */
-  _needApk=true;_newVersion=APP_VERSION; /* 橫幅按鈕失敗重按也走下載安裝 */
+  _needApk=true;_newVersion=APP_VERSION;
   var t=$('updateText');if(t)t.textContent='下載APK中…';
   if(b){b.disabled=true;b.textContent='下載中 0%';}
   $('updateBanner').classList.add('show');
   toast('正在下載APK…');
-  if(!AndroidPrinter.downloadAndInstall(apkUrl)){if(b){b.disabled=false;b.textContent='下載更新';}toast('⚠ 下載啟動失敗，請再按一次');}
- }else{ /* 網頁版/舊APK：直接下載檔案 */
-  var a=document.createElement('a');a.href=apkUrl;a.download='ktv-pos.apk';document.body.appendChild(a);a.click();a.remove();
-  toast('正在下載APK…');
+  var started=false;try{started=!!AndroidPrinter.downloadAndInstall(apkUrl);}catch(e){}
+  if(!started){ /* 原生啟動失敗：立刻改跳瀏覽器下載，不讓使用者按了沒反應 */
+   if(b){b.disabled=false;b.textContent='下載更新';}
+   browserDownloadApk(apkUrl);
+  }
+ }else{ /* 網頁版/舊APK（沒有原生下載器）：直接下載 */
+  browserDownloadApk(apkUrl);
  }
 }
 setTimeout(checkForUpdate,8000); /* 開頁8秒後先查一次，不跟登入搶速度 */
