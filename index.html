@@ -1159,7 +1159,30 @@ function api(body){
 }
 var _statusBusy=false;
 function toast(msg){var t=$('toast');_statusBusy=false;t.textContent=msg;t.className='show';
- clearTimeout(window._toastT);window._toastT=setTimeout(function(){t.className=''},2500);}
+ clearTimeout(window._toastT);window._toastT=setTimeout(function(){t.className=''},2500);
+ if(/不能|失敗|錯誤|請先|請填|不可|⚠|警告|被拒|中斷|只有會計|已結帳單|未設定|尚未/.test(String(msg)))haptic('warn');}
+/* 震動回饋（Android Chrome；不支援裝置自動忽略）：一般輕震15ms、重要操作40ms、錯誤警告震兩下 */
+var _lastVib=0;
+function haptic(kind){
+ try{
+  if(!navigator.vibrate)return;
+  var now=Date.now();if(now-_lastVib<90)return; /* 防連點震動疊加 */
+  _lastVib=now;
+  if(kind==='warn')navigator.vibrate([30,60,30]);
+  else if(kind==='strong')navigator.vibrate(40);
+  else navigator.vibrate(15);
+ }catch(e){}
+}
+document.addEventListener('pointerdown',function(e){
+ var el=e.target.closest?e.target.closest('button,.room,[onclick],.editable'):null;
+ if(!el||el.disabled||(el.classList&&el.classList.contains('busy')))return;
+ var oc=el.getAttribute?String(el.getAttribute('onclick')||''):'';
+ var txt=(el.textContent||'').trim();
+ var strong=/checkout\(|settle\w*\(|holdOrder\(|cancel\w*\(|voidBlockedOp\(|delete\w*\(|remove\w*\(/.test(oc)
+  ||(el.classList&&(el.classList.contains('danger')||el.classList.contains('settlebtn')||el.classList.contains('holdbtn')))
+  ||(/^(現金結帳|刷卡|結帳|消帳|掛單|改掛單|確定結帳|確定掛單|確定修改|確定消帳|取消單|確定取消|確定刪除|刪除|作廢)/.test(txt)&&txt!=='結帳單');
+ haptic(strong?'strong':'light');
+},{passive:true});
 /* 無線電聽錯防護：大字摘要＋最近10筆進出回看（存本機，重新整理還在） */
 function hm(t){var p=twParts(t);return pad2(p.hour)+':'+pad2(p.minute)}
 var _recentOps=[];try{_recentOps=(JSON.parse(localStorage.getItem('ktvRecentOps')||'[]')||[]).slice(0,10);}catch(e){_recentOps=[];}
