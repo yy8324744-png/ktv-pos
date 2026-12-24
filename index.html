@@ -1302,8 +1302,9 @@ header{display:block!important;padding:4px 8px!important}
 @media print{#mobileMenuBtn{display:none!important}}
 
 /* ===== 結帳單就是只有單（2026-12-24）：畫面只顯示單本身，列印只印單 ===== */
-.billbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px auto 0;width:min(520px,100%)}
-.billbtns button{min-height:40px!important;padding:4px 14px;font-size:14px;font-weight:700;border-radius:10px}
+.billbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px auto 0;width:min(680px,100%);position:sticky;bottom:8px;background:#fff;padding:6px;border-radius:12px;box-shadow:0 -2px 12px rgba(0,0,0,.12);z-index:5}
+.billbtns button{min-height:48px!important;padding:6px 14px;font-size:15px;font-weight:700;border-radius:10px;flex:1 1 auto}
+.billbtns .cardpay{background:#1565c0;color:#fff;border-color:#1565c0}
 .billbtns .billweak{color:var(--muted);background:transparent;border-color:transparent;text-decoration:underline;font-weight:400}
 .modal .box.billbox{width:min(560px,100%);padding:8px;background:transparent;border:none;box-shadow:none}
 .modal .box.billbox .receipt{margin:0 auto}
@@ -1469,6 +1470,35 @@ button.dish .price{font-size:11px!important}
 .receipt .editable{display:inline!important;padding:0!important;min-height:0!important;line-height:inherit!important}
 .receipt .guestempty::after{content:'點輸入';color:#999;font-size:.85em}
 @media print{.receipt{line-height:1.25!important}.receipt .guestempty::after{content:''}}
+.segadj{display:flex;gap:6px;align-items:stretch;margin:4px 0}.segadj button{min-height:56px!important;min-width:56px;padding:6px 12px;font-size:26px;font-weight:800;touch-action:manipulation}.segadj-val{flex:1;font-size:19px!important;font-weight:800;background:var(--blue-soft);border:2px solid var(--blue);color:var(--blue-d)}
+.receipt td.segcell{padding:10px 14px!important;min-width:64px;text-align:right;background:#e8f1fd;border:2px solid #7fa3d4;border-radius:8px;font-size:1.15em;font-weight:800;cursor:pointer;touch-action:manipulation}
+@media print{.receipt td.segcell{padding:1px 3px!important;background:none;border:none;border-radius:0;font-size:inherit;font-weight:inherit}}
+
+/* ===== 包廂內頁頂部不被切（2026-12-25 平板截圖）：119包廂/幹部標籤上半被時鐘列蓋住 =====
+   病因：header sticky z-index:45 蓋在 .overlay(z30) 上面，overlay 只留 --page(約12px) 上內距，
+   房號列從 y≈12px 開始，時鐘列高約49px，整排上半被壓住切掉。
+   修法：overlay 上內距歸零，roomhead 自己留出時鐘列高度再放房號列，sticky top:0 捲動時也不鑽到時鐘列底下；
+   房號/幹部/狀態字縮小比例、行高放寬、overflow visible，完整顯示不切。 */
+:root{--headh:calc(50px + env(safe-area-inset-top,0px))}
+.overlay{padding-top:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+.roomhead{position:sticky!important;top:0!important;z-index:6!important;overflow:visible!important;
+ padding-top:calc(var(--headh) + 6px)!important;padding-bottom:6px!important;background:var(--bg)!important}
+.roomtitlerow{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;
+ min-height:38px!important;overflow:visible!important;line-height:1.3!important}
+.roomtitlerow .big{font-size:clamp(16px,calc(13px + .5vw),20px)!important;line-height:1.3!important;
+ white-space:nowrap!important;overflow:visible!important;flex:none!important}
+.roomtitlerow .pill{font-size:11px!important;line-height:1.3!important;padding:2px 8px!important;
+ white-space:nowrap!important;overflow:visible!important;flex:0 1 auto!important;min-width:0!important}
+.roomtitlerow .st{font-size:11px!important;line-height:1.3!important;padding:2px 8px!important;white-space:nowrap!important;flex:none!important}
+.roomtitlerow .backbtn{min-height:36px!important;height:36px!important;font-size:13px!important;padding:4px 10px!important;flex:none!important}
+.roomhead .roomtabs{margin-top:6px!important}
+.roomhead .roomtabs button{min-height:38px!important;font-size:14px!important;line-height:1.25!important;padding:4px 2px!important}
+@media(max-width:699px){
+ .roomtitlerow .big{font-size:16px!important}
+ .roomtitlerow .pill,.roomtitlerow .st{font-size:10px!important;padding:1px 6px!important}
+ .roomhead .roomtabs button{min-height:36px!important;font-size:13px!important}
+}
+@media print{.overlay{padding-top:0!important}.roomhead{position:static!important;padding-top:0!important}}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><div class="mainnav" id="mainnav"></div><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1480,7 +1510,7 @@ button.dish .price{font-size:11px!important}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0250'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261225-0340'; /* 改版只改這行：日期-時間，越大越新 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -2381,7 +2411,8 @@ function renderRoom(keepScroll){
   if(o.segments.length){
    html+='<div class="card"><h3>已進包廂</h3><div class="staffgrid">'+o.segments.map(function(s){
     return '<div class="staffcard segrow'+(s.end?' seg-done':'')+'"><div class="sc-head">'+(s.code?'<span class="codepill">'+esc(s.code)+'</span>':'')+'<span class="sc-name">'+esc(segDisp(s))+'</span><span class="pill">'+s.type+'</span>'+(s.end?'<span class="pill">已出場</span>':'')+'</div>'+
-     '<span class="segtime">'+segText(s,now)+segWarnHtml(s,now)+'</span>'+
+     '<span class="segtime editable" role="button" aria-label="點按改節數" onclick="editSegRoom(\''+s.id+'\')">'+segText(s,now)+segWarnHtml(s,now)+'</span>'+
+     '<div class="segadj"><button aria-label="節數減一" onclick="adjustSeg(\''+s.id+'\',-1)">−</button><button class="segadj-val" onclick="editSegRoom(\''+s.id+'\')">'+segCountOf(s,now)+' 節・代支 '+money2(segAmountOf(s,now))+(s.manualSeg!=null?'（手改）':'')+' 點改</button><button aria-label="節數加一" onclick="adjustSeg(\''+s.id+'\',1)">＋</button></div>'+
     (!s.end?'<div class="row" style="gap:4px"><button class="grow" onclick="endSegment(\''+s.id+'\')">出包廂</button><button class="danger grow" onclick="forceEndSegment(\''+s.id+'\')">強制結束</button></div>':'')+'</div>'}).join('')+'</div></div>';
   }
   html+=nextBtn('dish','菜品');
@@ -2392,9 +2423,9 @@ function renderRoom(keepScroll){
   /* 結帳單頁就是只有單：不放品項卡/標題/其他區塊，單下方一排小按鈕（不進列印） */
   window._billOrderId=o.id;
   html+=receiptHtml(o,'bill');
-  html+='<div class="billbtns"><button onclick="printBill(\'bill\')">列印</button>'+
-   (op?'<button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳</button>'+
-       '<button data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡結帳</button>'+
+  html+='<div class="billbtns"><button onclick="printBill(\'bill\')">列印</button><button onclick="saveBillPdf()">存PDF</button>'+
+   (op?'<button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳 '+money2(t.cash)+'</button>'+
+       '<button class="cardpay" data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡結帳 '+money2(t.card)+'</button>'+
        '<button onclick="holdOrder(\''+o.id+'\')">'+(o.hold?'改掛單':'掛單')+'</button>'+
        '<button class="billweak" onclick="cancelOrder()">取消單</button>':'')+'</div>';
  }
@@ -2411,7 +2442,7 @@ function scrollOverlayTo(id){
 function staffTypePref(sid){try{var m=JSON.parse(localStorage.getItem('ktvTypePrefs')||'{}');return TYPES.indexOf(m[sid])>=0?m[sid]:'坐檯'}catch(e){return '坐檯'}}
 function rememberStaffType(sid,t){try{var m=JSON.parse(localStorage.getItem('ktvTypePrefs')||'{}');m[sid]=t;localStorage.setItem('ktvTypePrefs',JSON.stringify(m))}catch(e){}}
 function typeOptions(sid){var cur=staffTypePref(sid);return TYPES.map(function(t){var lab=t+(t==='點台'?'（+3節）':(t==='小框'||t==='框檯')?'（24節）':(t==='內全'||t==='外全')?'（60節）':'');return '<option value="'+t+'"'+(t===cur?' selected':'')+'>'+lab+'</option>'}).join('')}
-function forceReleaseStaff(sid){var st=data.staff.find(function(x){return x.id===sid});if(!st||!st.currentRoomId)return;confirmModal('強制釋放公關','確定強制釋放「'+esc(staffDisp(st))+'」？若有未出包廂段，會以現在時間結算該段並留紀錄。','確定釋放',function(){var now=Date.now(),orders=[];data.orders.filter(function(o){return o.status==='open'}).forEach(function(o){var hit=false;(o.segments||[]).forEach(function(sg){if(sg.staffId===sid&&!sg.end){var c=segCalc(sg.type,sg.start,now);sg.end=now;sg.seg=c.seg;sg.amount=c.seg*intAmt(segRate(sg));hit=true;}});if(hit){o.edits=o.edits||[];o.edits.push(fmtTwTime(now)+' 強制釋放公關 '+st.name);orders.push(o);}});st.status='上班';st.currentRoomId='';save('staff',st);orders.forEach(function(o){save('orders',o,'強制釋放公關 '+st.name)});if(currentRoom)renderRoom();else render();toast('已釋放 '+staffDisp(st));});}
+function forceReleaseStaff(sid){var st=data.staff.find(function(x){return x.id===sid});if(!st||!st.currentRoomId)return;confirmModal('強制釋放公關','確定強制釋放「'+esc(staffDisp(st))+'」？若有未出包廂段，會以現在時間結算該段並留紀錄。','確定釋放',function(){var now=Date.now(),orders=[];data.orders.filter(function(o){return o.status==='open'}).forEach(function(o){var hit=false;(o.segments||[]).forEach(function(sg){if(sg.staffId===sid&&!sg.end){var c=segCalc(sg.type,sg.start,now);sg.end=now;sg.seg=(sg.manualSeg!=null?segCountOf(sg,now):c.seg);sg.amount=(sg.manualAmount!=null?intAmt(sg.manualAmount):sg.seg*intAmt(segRate(sg)));hit=true;}});if(hit){o.edits=o.edits||[];o.edits.push(fmtTwTime(now)+' 強制釋放公關 '+st.name);orders.push(o);}});st.status='上班';st.currentRoomId='';save('staff',st);orders.forEach(function(o){save('orders',o,'強制釋放公關 '+st.name)});if(currentRoom)renderRoom();else render();toast('已釋放 '+staffDisp(st));});}
 function staffPickerHtml(roomId){
  var _pr=data.rooms.find(function(r){return r.id===roomId}),_pn=_pr?_pr.num:'';
  var cards=data.staff.filter(function(s){return s.active}).map(function(s){
@@ -2568,8 +2599,11 @@ function enterRoom(sid,roomId,opts){
  if(currentRoom)renderRoom();else render();
  save('staff',s);save('orders',o).then(function(){if(currentRoom)renderRoom();else render();});
 }
+function applySegCount(o,sg,v){var old=segCountOf(sg);v=Math.max(0,Math.min(200,Math.round(v)));sg.manualSeg=v;sg.manualAmount=v*intAmt(segRate(sg));if(sg.end){sg.seg=v;sg.amount=sg.manualAmount;}o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 公關節數 '+segDisp(sg)+' '+old+' → '+v+'，代支 '+money2(sg.manualAmount));saveOrder(o,'公關改節數 '+o.roomNum+' '+segDisp(sg)+' '+v+'節');toast(segDisp(sg)+' '+v+'節，代支 '+money2(sg.manualAmount));}
+function adjustSeg(gid,d){var o=curOrder();if(!o)return;var sg=o.segments.find(function(x){return x.id===gid});if(!sg)return;var v=segCountOf(sg)+d;if(v<0){toast('節數最少0');return;}if(v>200){toast('節數最多200');return;}applySegCount(o,sg,v);}
+function editSegRoom(gid){var o=curOrder();if(!o)return;var sg=o.segments.find(function(x){return x.id===gid});if(!sg)return;numPad('改節數｜'+segDisp(sg),segCountOf(sg),function(v){if(v<0||v>200||Math.round(v)!==v){toast('節數要是0到200的整數');return;}applySegCount(o,sg,v);});}
 function forceEndSegment(gid){var o=curOrder();if(!o)return;var sg=o.segments.find(function(x){return x.id===gid});if(!sg||sg.end)return;var now=Date.now(),c=segCalc(sg.type,sg.start,now);var seg=(sg.manualSeg!=null?segCountOf(sg,now):c.seg);var amt=(sg.manualAmount!=null?intAmt(sg.manualAmount):seg*intAmt(segRate(sg)));var rule={'秀檯':'秀檯最少1節','小框':'小框固定24節','框檯':'框檯固定24節','內全':'內全固定60節','外全':'外全固定60節','點台':'點台加3節'}[sg.type]||'10分鐘1節，超過整節5分鐘多1節';confirmModal('強制結束公關','確定強制結束「'+(sg.code?esc(sg.code)+' ':'')+esc(segDisp(sg))+'」（'+esc(sg.type)+'）？<br>'+segText(sg,now)+'<br>照現在時間結段：<b>'+seg+' 節，代支 '+money2(amt)+'</b>（'+rule+'）<br>結段後公關釋放回上班，紀錄留單。','確定強制結束',function(){var at=Date.now();var r=endOpenSegments({roomId:o.roomId,segments:[sg]},at);o.edits=o.edits||[];o.edits.push(fmtTwTime(at)+' 強制結束公關 '+segDisp(sg)+'（'+sg.type+'）'+sg.seg+'節 代支'+intAmt(sg.amount));r.staffToSave.forEach(function(st){save('staff',st)});logRecentOp('強制結束',o.roomNum,sg.code,segDisp(sg),sg.type,sg.seg+' 節');saveOrder(o);toast('已強制結束 '+segDisp(sg)+'：'+sg.seg+'節 '+money2(sg.amount));},function(){renderRoom();});}
-function endSegment(gid){var o=curOrder();if(!o)return;var sg=o.segments.find(function(x){return x.id===gid});if(!sg||sg.end)return;var c=segCalc(sg.type,sg.start,Date.now());var mins=Math.max(0,Math.floor((Date.now()-sg.start)/60000));var shortWarn=((sg.type==='坐檯'||sg.type==='順看')&&mins<15)?'<br>⚠ 才進 '+mins+' 分鐘就出（'+sg.type+'），是不是無線電聽錯？':''; /* 秀檯本來就短不警告，小框/內外全固定節數不警告，一般型異常短才提示 */confirmModal('公關出包廂','確定「'+(sg.code?esc(sg.code)+' ':'')+esc(segDisp(sg))+'」出 '+o.roomNum+' 包廂？'+segWarnHtml(sg)+shortWarn+'<br>目前 '+c.seg+' 節，代支 '+money2(c.seg*intAmt(segRate(sg)))+'。','確定出包廂',function(){var r=endOpenSegments({roomId:o.roomId,segments:[sg]},Date.now());r.staffToSave.forEach(function(st){save('staff',st)});logRecentOp('出包廂',o.roomNum,sg.code,segDisp(sg),sg.type,sg.seg+' 節');saveOrder(o);},function(){renderRoom();});}
+function endSegment(gid){var o=curOrder();if(!o)return;var sg=o.segments.find(function(x){return x.id===gid});if(!sg||sg.end)return;var c=segCalc(sg.type,sg.start,Date.now());var mins=Math.max(0,Math.floor((Date.now()-sg.start)/60000));var shortWarn=((sg.type==='坐檯'||sg.type==='順看')&&mins<15)?'<br>⚠ 才進 '+mins+' 分鐘就出（'+sg.type+'），是不是無線電聽錯？':''; /* 秀檯本來就短不警告，小框/內外全固定節數不警告，一般型異常短才提示 */confirmModal('公關出包廂','確定「'+(sg.code?esc(sg.code)+' ':'')+esc(segDisp(sg))+'」出 '+o.roomNum+' 包廂？'+segWarnHtml(sg)+shortWarn+'<br>目前 '+segCountOf(sg)+' 節，代支 '+money2(segAmountOf(sg))+'。','確定出包廂',function(){var r=endOpenSegments({roomId:o.roomId,segments:[sg]},Date.now());r.staffToSave.forEach(function(st){save('staff',st)});logRecentOp('出包廂',o.roomNum,sg.code,segDisp(sg),sg.type,sg.seg+' 節');saveOrder(o);},function(){renderRoom();});}
 function addItem(pid){
  if(!clickGuard('add:'+pid))return;
  var o=curOrder(),p=data.products.find(function(x){return x.id===pid});
@@ -2660,6 +2694,7 @@ function doCancelOrder(o){o=o||curOrder();if(!o||o.status!=='open')return;var no
  var wasCurrent=currentRoom===o.roomId;if(wasCurrent){currentRoom=null;$('overlay').innerHTML='';}
  view='rooms';adminTab='rooms';render();toast('單據已取消（待同步）');
  api({action:'save',collection:'orders',item:o,log:'取消單 '+o.roomNum}).then(function(res){if(!res.ok)toast('取消儲存失敗：'+res.error);}).catch(function(){toast('取消儲存失敗，請檢查網路後重新整理確認');});}
+function checkoutOrder(id,method){var o=data.orders.find(function(x){return x.id===id});if(!o||o.status!=='open'){toast('這張單不能結帳');return;}currentRoom=o.roomId;closeModal();checkout(method);}
 function checkout(method){
  var o=curOrder();if(!o||o.status!=='open')return;
  var frozen=freezeSegments(o,Date.now()),t=frozen.totals;
@@ -2712,19 +2747,18 @@ function receiptHtml(o,kind){
   '<div class="rsep"></div><table>'+
   '<tr><th>品名</th><th class="r">單價</th><th class="r">數</th><th class="r">金額</th></tr>'+
   sortedItems((b.items||[]).filter(function(i){return Number(i.qty)>0})).map(function(i){ /* 只列真的有點的+預設四項，數量0不顯示，不列菜品庫 */
-   var ed=function(field){return editable?' class="editable" tabindex="0" role="button" aria-label="點按修改" onclick="editBill(\'bill\',\''+i.id+'\',\''+field+'\')"':''};
-   return '<tr><td'+ed('name')+'>'+esc(itemName(i))+'</td><td class="r"'+ed('price')+'>'+rmoney(i.price)+'</td>'+
-   '<td class="r"'+ed('qty')+'>'+i.qty+'</td><td class="r"'+ed('amount')+'>'+(i.comp?'招待':rmoney(itemGross(i)))+'</td></tr>'}).join('')+
+   var ed=function(field,cls){return editable?' class="'+(cls||'')+'editable" tabindex="0" role="button" aria-label="點按修改" onclick="editBill(\'bill\',\''+i.id+'\',\''+field+'\')"':''};
+   return '<tr><td'+ed('name')+'>'+esc(itemName(i))+'</td><td class="r'+(editable?' editable':'')+'"'+(editable?' tabindex="0" role="button" onclick="editBill(\'bill\',\''+i.id+'\',\'price\')"':'')+'>'+rmoney(i.price)+'</td>'+
+   '<td class="r'+(editable?' editable':'')+'"'+(editable?' tabindex="0" role="button" onclick="editBill(\'bill\',\''+i.id+'\',\'qty\')"':'')+'>'+i.qty+'</td><td class="r'+(editable?' editable':'')+'"'+(editable?' tabindex="0" role="button" onclick="editBill(\'bill\',\''+i.id+'\',\'amount\')"':'')+'>'+(i.comp?'招待':rmoney(itemGross(i)))+'</td></tr>'}).join('')+
   '</table><div class="rsep dash"></div>'+
   '<div class="rsub">小計：'+rmoney(t.itemSum)+'</div><table>'+
   b.segments.map(function(s){
    var seg=segCountOf(s),amt=segAmountOf(s);
    var c=segCalc(s.type,s.start,s.end||Date.now());
-   var ed=editable?' class="editable" tabindex="0" role="button" aria-label="點按修改節數" onclick="editSeg(\''+s.id+'\')"':'';
-   var aed=editable?' class="editable" tabindex="0" role="button" aria-label="點按改代支金額" onclick="editSegAmount(\''+s.id+'\')"':'';
+   var aed=editable?' class="r editable" tabindex="0" role="button" aria-label="點按改代支金額" onclick="editSegAmount(\''+s.id+'\')"':'';
    return '<tr><td>'+esc(segDisp(s))+'</td><td>'+esc(s.type)+'</td>'+
    '<td class="r">'+dashTime(s.start)+'~'+dashTime(s.end||c.endDisp)+'</td>'+
-   '<td class="r"'+ed+'>'+seg+'</td><td class="r"'+aed+'>'+rmoney(amt)+'</td></tr>'}).join('')+
+    '<td class="r'+(editable?' editable segcell':'')+'"'+(editable?' tabindex="0" role="button" aria-label="點按修改節數" onclick="editSeg(\''+s.id+'\')"':'')+'>'+seg+'</td><td'+aed+'>'+rmoney(amt)+'</td></tr>'}).join('')+
   '</table><div class="rsep double"></div>'+
   '<div class="rsub">( '+t.segCount+' 節)代支小計：'+rmoney(t.segSum)+(t.discount?'（折讓 '+rmoney(t.discount)+'）':'')+'</div>'+
   '<div class="rtotal">金額合計：'+rmoney(t.cash)+'</div>'+
@@ -2736,9 +2770,12 @@ function receiptHtml(o,kind){
 function showBill(kind){kind='bill'; /* 只留結帳單 */
  var o=data.orders.find(function(x){return x.id===window._billOrderId})||curOrder();
  if(!o)return;window._billOrderId=o.id;
+ var _bt=totals(o),_canPay=(mode==='admin'&&o.status==='open');
  $('modal').innerHTML='<div class="modal"><div class="box billbox">'+receiptHtml(o,kind)+
-  '<div class="billbtns"><button class="primary" onclick="printBill(\''+kind+'\')">列印</button>'+
-  '<button onclick="closeModal()">關閉</button></div>'+
+  '<div class="billbtns"><button onclick="printBill(\''+kind+'\')">列印</button><button onclick="saveBillPdf()">存PDF</button>'+
+  (_canPay?'<button class="primary" data-busy="結帳中…" onclick="checkoutOrder(\''+o.id+'\',\'現金\')">現金結帳 '+money2(_bt.cash)+'</button>'+
+  '<button class="cardpay" data-busy="結帳中…" onclick="checkoutOrder(\''+o.id+'\',\'刷卡\')">刷卡結帳 '+money2(_bt.card)+'</button>':'')+
+  '<button onclick="closeModal()">關閉</button></div></div></div>';
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
 }
 function clearBillOverrides(){var o=data.orders.find(function(x){return x.id===window._billOrderId});if(!o)return;confirmModal('清除顯示修改','確定清除結帳單所有顯示修改，還原原始品名／金額／節數？記帳資料本來就未被改。','確定清除',function(){o.billDisplayOverrides={items:{},segments:{},edits:[]};save('orders',o,'清除結帳單顯示修改 '+o.roomNum).then(function(){showBill('bill');render();toast('已還原結帳單顯示');});},function(){showBill('bill');});}
@@ -2748,6 +2785,113 @@ function printBill(kind){kind='bill'; /* 列印只印結帳單 */
  var _now=Date.now();if(_now-_lastBillPrintAt<1500){toast('剛列印過，請勿連按，避免重複出紙');return;}_lastBillPrintAt=_now;
  $('printArea').innerHTML=receiptHtml(o,kind).replace(/ class="editable[^"]*"[^>]*?onclick="[^"]*"/g,'');
  window.print();
+}
+
+/* ===== 存PDF（2026-12-25）：前端產生，不靠列印對話框，平板/APK也能存。
+   做法：列印版面HTML+全站CSS -> SVG foreignObject -> canvas圖片 -> 手工組PDF（JPEG嵌入）。
+   中文字型用系統字型畫進圖片，不需下載字型檔。 */
+function pdfCssText(){
+ var out='';
+ try{for(var i=0;i<document.styleSheets.length;i++){var rules=document.styleSheets[i].cssRules;if(!rules)continue;
+  for(var j=0;j<rules.length;j++)out+=rules[j].cssText+'\n';}}catch(e){}
+ return out.replace(/<\/style/gi,'<\\/style');
+}
+function pdfCleanHtml(html){
+ return String(html||'').replace(/ class="editable[^"]*"[^>]*?onclick="[^"]*"/g,'')
+  .replace(/\sonclick="[^"]*"/g,'').replace(/<button[\s\S]*?<\/button>/gi,'');
+}
+function htmlToCanvasPdf(html,widthPx){
+ return new Promise(function(resolve,reject){
+  var host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-10000px;top:0;width:'+widthPx+'px;background:#fff;color:#000;';
+  host.innerHTML='<div class="previewpage" style="box-shadow:none;overflow:visible">'+pdfCleanHtml(html)+'</div>';
+  document.body.appendChild(host);
+  var h=Math.ceil(host.scrollHeight)||600;
+  var xhtml=new XMLSerializer().serializeToString(host.firstChild);
+  document.body.removeChild(host);
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+widthPx+'" height="'+h+'">'+
+   '<foreignObject width="100%" height="100%">'+
+   '<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+widthPx+'px;background:#fff;color:#000;font-family:\'Microsoft JhengHei\',\'Noto Sans TC\',sans-serif">'+
+   '<style><![CDATA['+pdfCssText()+']]></style>'+xhtml+'</div></foreignObject></svg>';
+  var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  var img=new Image();
+  img.onload=function(){
+   try{
+    var scale=2,c=document.createElement('canvas');
+    c.width=widthPx*scale;c.height=h*scale;
+    var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    ctx.drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);resolve(c);
+   }catch(e){URL.revokeObjectURL(url);reject(e);}
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('版面轉圖失敗'));};
+  img.src=url;
+ });
+}
+function canvasesToPdfBlob(pages){ /* pages:[{canvas,wMm,hMm}] */
+ var enc=new TextEncoder(),parts=[],len=0,offsets=[];
+ function push(x){var b=(typeof x==='string')?enc.encode(x):x;parts.push(b);len+=b.length;}
+ function obj(n,body){offsets[n]=len;push(n+' 0 obj\n');push(body);push('\nendobj\n');}
+ var nPages=pages.length;
+ var pageObj=function(i){return 3+i*3;},contentObj=function(i){return 4+i*3;},imageObj=function(i){return 5+i*3;};
+ push('%PDF-1.4\n');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,'<< /Type /Pages /Kids ['+pages.map(function(_,i){return pageObj(i)+' 0 R';}).join(' ')+'] /Count '+nPages+' >>');
+ pages.forEach(function(pg,i){
+  var wPt=(pg.wMm*72/25.4).toFixed(2),hPt=(pg.hMm*72/25.4).toFixed(2);
+  obj(pageObj(i),'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+wPt+' '+hPt+'] /Resources << /XObject << /Im'+i+' '+imageObj(i)+' 0 R >> >> /Contents '+contentObj(i)+' 0 R >>');
+  var stream='q '+wPt+' 0 0 '+hPt+' 0 0 cm /Im'+i+' Do Q';
+  obj(contentObj(i),'<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
+  var dataUrl=pg.canvas.toDataURL('image/jpeg',0.92);
+  var bin=atob(dataUrl.split(',')[1]),bytes=new Uint8Array(bin.length);
+  for(var k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+  offsets[imageObj(i)]=len;
+  push(imageObj(i)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+pg.canvas.width+' /Height '+pg.canvas.height+
+   ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');
+  push(bytes);push('\nendstream\nendobj\n');
+ });
+ var total=3+nPages*3,xref=len;
+ push('xref\n0 '+total+'\n0000000000 65535 f \n');
+ for(var n=1;n<total;n++)push(('0000000000'+offsets[n]).slice(-10)+' 00000 n \n');
+ push('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+ return new Blob(parts,{type:'application/pdf'});
+}
+function downloadPdfBlob(blob,filename){
+ var url=URL.createObjectURL(blob);
+ var a=document.createElement('a');a.href=url;a.download=filename;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(url);},4000);
+ toast('已存PDF：'+filename);
+}
+var _pdfBusy=false;
+function saveBillPdf(){
+ var o=data.orders.find(function(x){return x.id===window._billOrderId})||curOrder();
+ if(!o||_pdfBusy)return;_pdfBusy=true;toast('產生PDF中…');
+ htmlToCanvasPdf(receiptHtml(o,'bill'),420).then(function(c){
+  var hMm=Math.max(60,80*c.height/c.width);
+  downloadPdfBlob(canvasesToPdfBlob([{canvas:c,wMm:80,hMm:hMm}]),'結帳單-'+orderNo(o)+'.pdf');
+ }).catch(function(){ /* 轉圖失敗退回列印存PDF：標題改檔名，列印對話框選「另存為PDF」 */
+  var old=document.title;document.title='結帳單-'+orderNo(o);
+  $('printArea').innerHTML=pdfCleanHtml(receiptHtml(o,'bill'));window.print();
+  setTimeout(function(){document.title=old;},1000);
+ }).then(function(){_pdfBusy=false;});
+}
+function saveSalaryPdf(){
+ if(mode!=='admin'){toast('只有會計能存薪水PDF');return;}
+ if(!_salaryPreviewPages.length||_pdfBusy)return;_pdfBusy=true;toast('產生PDF中…');
+ var jobs=_salaryPreviewPages.map(function(pg){return htmlToCanvasPdf(pg.html,1100);});
+ Promise.all(jobs).then(function(canvases){
+  var pages=canvases.map(function(c){
+   var hMm=297*c.height/c.width; /* A4橫向寬297mm，高依內容，超過210縮到一頁 */
+   if(hMm>210)return{canvas:c,wMm:297*210/hMm,hMm:210};
+   return{canvas:c,wMm:297,hMm:Math.max(hMm,80)};
+  });
+  downloadPdfBlob(canvasesToPdfBlob(pages),_salaryPreviewPdfName);
+ }).catch(function(){
+  var old=document.title;document.title=_salaryPreviewPdfName.replace(/\.pdf$/,'');
+  $('printArea').innerHTML=_salaryPreviewPrintHtml;window.print();
+  setTimeout(function(){document.title=old;},1000);
+ }).then(function(){_pdfBusy=false;});
 }
 function numPad(title,init,cb){
  var val=String(init);
@@ -3540,15 +3684,15 @@ function payslipGroupHtml(g,sum,opts,period){
  return h;
 }
 /* 出薪水表/薪水條先預覽：照列印版面、照經紀公司分頁，確認按「列印」才真的印；預覽可關閉（✕/關閉/Esc） */
-var _salaryPreviewPrintHtml='';
-function openSalaryPreview(title,printHtml,pages){
- _salaryPreviewPrintHtml=printHtml;
+var _salaryPreviewPrintHtml='',_salaryPreviewPages=[],_salaryPreviewPdfName='薪水表.pdf';
+function openSalaryPreview(title,printHtml,pages,pdfName){
+ _salaryPreviewPrintHtml=printHtml;_salaryPreviewPages=pages||[];_salaryPreviewPdfName=pdfName||(title+'.pdf');
  $('modal').innerHTML='<div class="modal"><div class="box previewbox"><h3>預覽｜'+esc(title)+'（共 '+pages.length+' 頁，照經紀公司分頁）</h3>'+
   '<div class="printpreview">'+pages.map(function(pg,i){
    return '<div><p class="previewpagelabel">第 '+(i+1)+'／'+pages.length+' 頁'+(pg.label?' · '+esc(pg.label):'')+'</p><div class="previewpage">'+pg.html+'</div></div>';
   }).join('')+'</div>'+
   '<div class="row"><button onclick="closeModal()">關閉</button>'+
-  '<button class="primary grow" onclick="confirmSalaryPrint()">確認列印</button></div></div></div>';
+  '<button onclick="saveSalaryPdf()">存PDF</button><button class="primary grow" onclick="confirmSalaryPrint()">確認列印</button></div></div></div>';
  setModalKeys(function(e){if(e.key==='Escape'){closeModal();return true;}return false;});
 }
 function confirmSalaryPrint(){
@@ -3566,7 +3710,7 @@ function printPayslip(el){
  var r=sum.rows.find(function(x){return x.key===key});
  if(!r){toast('找不到這位公關的薪水資料，請重新整理');return;}
  var html=payslipHtml(r,sum,payslipPrintOpts());
- openSalaryPreview('個人薪水條',html,[{label:r.agencyName+' · '+r.name,html:html}]);
+ openSalaryPreview('個人薪水條',html,[{label:r.agencyName+' · '+r.name,html:html}],'薪水條-'+r.name+'-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
 }
 function printAllPayslips(){
  if(mode!=='admin'){toast('只有會計能列印薪水條');return;}
@@ -3575,7 +3719,7 @@ function printAllPayslips(){
  if(!sum.rows.length){toast('本週尚無公關資料，沒有薪水條可印');return;}
  var opts=payslipPrintOpts();
  openSalaryPreview('全部薪水條',payslipsHtml(sum,opts),
-  sum.groups.map(function(g){return{label:g.agencyName+'（'+g.rows.length+' 人）',html:payslipGroupHtml(g,sum,opts)};}));
+  sum.groups.map(function(g){return{label:g.agencyName+'（'+g.rows.length+' 人）',html:payslipGroupHtml(g,sum,opts)};}),'薪水條-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
 }
 function printSalary(){
  if(mode!=='admin'){toast('只有會計能列印薪水表');return;}
@@ -3590,7 +3734,7 @@ function printSalary(){
    return{label:g.agencyName+'（'+g.rows.length+' 人）',html:'<div class="salaryprint">'+inner+'</div>'};
   });
  }
- openSalaryPreview('小姐薪水表',salaryPrintHtml(sum),pages);
+ openSalaryPreview('小姐薪水表',salaryPrintHtml(sum),pages,'薪水表-'+sum.weekStart.replace(/-/g,'')+'-'+sum.weekEnd.replace(/-/g,'')+'.pdf');
 }
 function exportSalaryCsv(){
  if(mode!=='admin'){toast('只有會計能匯出薪水表');return;}
