@@ -24,11 +24,18 @@ function doPost(e){
     if(action==='logout'){ if(sess) deleteSession_(body.token); return json_({ok:true}); }
     if(!sess) return json_({ok:false,error:'登入已過期，請重新登入',expired:true});
     if(action==='getState') return json_({ok:true,role:sess.role,data:stateFor_(sess.role)});
+    /* 看台帳號真唯讀：除 getState/logout 外全部拒絕（save/remove/batch/changePin） */
+    if(sess.role==='viewer') return json_({ok:false,error:'看台帳號只能看，不能修改'});
     if(action==='changePin'){
       if(sess.role!=='admin') return json_({ok:false,error:'只有管理員可改密碼'});
       if(!body.pin||String(body.pin).length<4) return json_({ok:false,error:'密碼至少4碼'});
-      setPin_(body.which==='counter'?'counter':'admin',String(body.pin));
-      addLog_('admin','修改'+(body.which==='counter'?'櫃檯':'管理員')+'密碼');
+      var which=(body.which==='counter'||body.which==='viewer')?body.which:'admin';
+      if(which==='viewer'&&checkPin_('admin',String(body.pin)))
+        return json_({ok:false,error:'看台密碼不能與會計密碼相同'});
+      if(which==='admin'&&getCfg_('viewerHash')&&checkPin_('viewer',String(body.pin)))
+        return json_({ok:false,error:'會計密碼不能與看台密碼相同'});
+      setPin_(which,String(body.pin));
+      addLog_('admin','修改'+(which==='counter'?'櫃檯':which==='viewer'?'看台':'管理員')+'密碼');
       return json_({ok:true});
     }
     if(action==='save') return save_(sess,body);
@@ -39,7 +46,9 @@ function doPost(e){
   finally{ lock.releaseLock(); }
 }
 function login_(body){
-  var role=body.role==='admin'?'admin':'counter';
+  var role=body.role==='admin'?'admin':body.role==='viewer'?'viewer':'counter';
+  if(role==='viewer'&&!getCfg_('viewerHash'))
+    return json_({ok:false,error:'看台密碼尚未設定，請會計先到「改密碼」設定看台密碼',viewerUnset:true});
   var now=Date.now();
   var lockUntil=Number(getCfg_(role+'LockUntil')||0);
   if(lockUntil>now) return json_({ok:false,error:'輸錯太多次，請稍後再試',lockMinutes:Math.ceil((lockUntil-now)/60000)});
@@ -249,7 +258,27 @@ function markProcessed_(qid){
   var n=sh.getLastRow();
   if(n>3001) sh.deleteRows(2,n-3001);
 }
+/* 看台最小資料（使用者最終定案）：房號、空台/使用中、幹部姓名、開單時間，
+   公關姓名/編號/類型/進場時間（所在包廂即此房）。
+   不回金額、品項、付款、薪水、電話、經紀、報表、log。 */
+function viewerState_(){
+  var rooms=readItems_('rooms'),orders=readItems_('orders'),staff=readItems_('staff');
+  var staffById={}; staff.forEach(function(x){staffById[x.id]=x;});
+  var openByRoom={};
+  orders.forEach(function(o){ if(o.status==='open'&&!openByRoom[String(o.roomNum)]) openByRoom[String(o.roomNum)]=o; });
+  var out=rooms.slice().sort(function(a,b){return Number(a.num)-Number(b.num)}).map(function(r){
+    var o=openByRoom[String(r.num)];
+    if(!o) return {num:r.num,status:'空包廂',managerName:'',openedAt:null,staff:[]};
+    var list=(o.segments||[]).filter(function(sg){return !sg.end}).map(function(sg){
+      var st=sg.staffId?staffById[sg.staffId]:null;
+      return {name:sg.name||(st?st.name:''),code:sg.code||(st?st.code||'':''),type:sg.type||'',start:sg.start||null};
+    });
+    return {num:r.num,status:'使用中',managerName:o.managerName||'',openedAt:o.openedAt||null,staff:list};
+  });
+  return {rooms:out};
+}
 function stateFor_(role){
+  if(role==='viewer') return viewerState_();
   var data={};
   COLLECTIONS.forEach(function(c){ data[c]=readItems_(c); });
   if(role!=='admin'){
