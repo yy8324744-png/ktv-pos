@@ -1719,8 +1719,8 @@ button.dish .price{font-size:11px!important}
 <div id="localUpdOverlay" role="alert" aria-live="polite"><div class="t" id="localUpdTitle">更新中</div><div class="d" id="localUpdDetail"></div><div class="bar"><i id="localUpdFill"></i></div><div class="src" id="localUpdSrc"></div></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0920'; /* 改版只改這行：日期-時間，越大越新 */
-var APK_VERSION_CODE=16; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
+var APP_VERSION='20261225-0940'; /* 改版只改這行：日期-時間，越大越新 */
+var APK_VERSION_CODE=17; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -1908,12 +1908,19 @@ function rawApi(body){
 }
 /* 緩存加速：預載全部資料、每筆先存 localStorage 立刻顯示，背景同步 Apps Script。密碼不存緩存 */
 var _fullReady=false,_fullFetching=false,_verifying=false;var CACHE_KEY='ktvCacheDataV1',PENDING_KEY='ktvPendingSyncV1',_syncing=false,_syncTimer=null,_flushTimer=null,_inflightQids={},_memPending=null,_syncBlocked=false,_storageWarned=false,_loadSeq=0,_serverV={};
+/* 平板內部儲存：原生檔案共用（換來源/離線版不換包），網頁版退 localStorage */
+function nStoreGet(k){try{if(window.AndroidPrinter&&window.AndroidPrinter.storeGet)return window.AndroidPrinter.storeGet(k)||'';}catch(e){}try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function nStoreSet(k,v){try{if(window.AndroidPrinter&&window.AndroidPrinter.storeSet)return !!window.AndroidPrinter.storeSet(k,String(v));}catch(e){}try{localStorage.setItem(k,String(v));return true;}catch(e){return false;}}
+function localPinHash(pin,salt){var h=5381,str=salt+':'+pin;for(var r=0;r<5000;r++){for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;str=h+':'+salt;}return ('0000000'+h.toString(16)).slice(-8)+salt.length;}
+function saveLocalPin(pin){try{var salt=Math.random().toString(36).slice(2)+Date.now().toString(36);nStoreSet('ktvLocalPinV1',JSON.stringify({salt:salt,hash:localPinHash(pin,salt)}));}catch(e){}}
+function checkLocalPin(pin){try{var j=JSON.parse(nStoreGet('ktvLocalPinV1')||'null');return !!(j&&j.hash===localPinHash(pin,j.salt));}catch(e){return false;}}
+function isLocalOffline(){return token==='local-offline';}
 function storageFailToast(){if(!_storageWarned){_storageWarned=true;setTimeout(function(){toast('本機儲存失敗，待同步資料先放記憶體，請勿關閉頁面')},0);}}
 function validData(d){if(!d||typeof d!=='object'||Array.isArray(d))return false;var cols=['rooms','managers','staff','agencies','products','orders','logs'];for(var i=0;i<cols.length;i++){if(!Array.isArray(d[cols[i]]))return false;for(var j=0;j<d[cols[i]].length;j++){var x=d[cols[i]][j];if(!x||typeof x!=='object'||x.id==null)return false;}}return true}
-function cacheSaveData(){if(mode!=='admin'||!token||!validData(data)||data._lite)return; /* lite 不覆蓋完整緩存；雙證件/照片不進本機緩存 */try{var _c=JSON.parse(JSON.stringify(data));(_c.staff||[]).forEach(function(x){delete x.photo;delete x.idNumber;delete x.secondIdType;delete x.secondIdNumber;});localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),data:_c}))}catch(e){storageFailToast()}}
-function cacheLoadData(){try{var r=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(r&&validData(r.data))return r.data;if(r)localStorage.removeItem(CACHE_KEY);return null}catch(e){return null}}
-function pendingOps(){if(_memPending)return _memPending.slice();try{var v=JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
-function setPendingOps(ops){_memPending=ops.slice();try{localStorage.setItem(PENDING_KEY,JSON.stringify(ops))}catch(e){storageFailToast()}updateSyncPill()}
+function cacheSaveData(){if(mode!=='admin'||!token||!validData(data)||data._lite)return; /* lite 不覆蓋完整緩存；雙證件/照片不進本機緩存 */try{var _c=JSON.parse(JSON.stringify(data));(_c.staff||[]).forEach(function(x){delete x.photo;delete x.idNumber;delete x.secondIdType;delete x.secondIdNumber;});nStoreSet(CACHE_KEY,JSON.stringify({at:Date.now(),data:_c}))}catch(e){storageFailToast()}}
+function cacheLoadData(){try{var r=JSON.parse(nStoreGet(CACHE_KEY)||'null');if(r&&validData(r.data))return r.data;return null}catch(e){return null}}
+function pendingOps(){if(_memPending)return _memPending.slice();try{var v=JSON.parse(nStoreGet(PENDING_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function setPendingOps(ops){_memPending=ops.slice();if(!nStoreSet(PENDING_KEY,JSON.stringify(ops)))storageFailToast();updateSyncPill()}
 function updateSyncPill(){var el=$('syncPill');if(!el)return;var all=pendingOps(),blocked=all.filter(function(x){return x._blocked}).length,n=all.length-blocked;
  el.textContent=blocked?('同步被拒 '+blocked+'筆，點處理'+(n?'（另待同步'+n+'筆）':'')):(_syncBlocked?('同步已停（'+n+'筆），請重新登入'):(_syncing?('同步中…'+(n?'剩'+n+'筆':'')):n?((navigator.onLine===false?'離線待同步 ':'待同步 ')+n+'筆，點重試'):'已同步 ✓'));
  el.style.background=blocked?'#fde8ec':((n||_syncBlocked)?'#ffffff':'');el.style.color=blocked?'#8f1228':((n||_syncBlocked)?'#c62828':'');}
@@ -1966,7 +1973,7 @@ function isolateOps(ops,firstErr){
 function flushSync(manual){
  clearTimeout(_flushTimer);
  if(manual)_syncBlocked=false;
- if(_syncing||!token||_syncBlocked||mode!=='admin')return Promise.resolve(); /* 看台不送同步佇列 */
+ if(_syncing||!token||isLocalOffline()||_syncBlocked||mode!=='admin')return Promise.resolve(); /* 看台不送同步佇列 */
  var ops=pendingOps().filter(function(op){return !op._blocked});
  if(!ops.length){updateSyncPill();return Promise.resolve();}
  _syncing=true;updateSyncPill();
@@ -2063,7 +2070,7 @@ function voidBlockedOp(qid){
  };
 }
 function scheduleSyncRetry(){clearTimeout(_syncTimer);_syncTimer=setTimeout(function(){flushSync()},15000);}
-window.addEventListener('online',function(){if(token){flushSync();load();}});
+window.addEventListener('online',function(){if(isLocalOffline())toast('網路回來了，登出重新登入會計就會同步離線單');else if(token){flushSync();load();}});
 function api(body){
  if((body.action==='save'||body.action==='remove'||body.action==='changePin')&&!canOperate()){
   toast('只有會計能修改');
@@ -2206,6 +2213,7 @@ function fetchFull(){
  }).catch(function(){_fullFetching=false;toast('完整資料載入失敗，報表數字可能不完整，請重新整理');});
 }
 function load(auto){
+ if(isLocalOffline()){if(data){mode='admin';if(!auto)render();updateSyncPill();}return Promise.resolve();}
  if(!token){mode='locked';render();return Promise.resolve();} /* locked 不抓不存 */
  if(role==='viewer'){mode='viewer';return loadViewer();}
  if(_loadBusy)return Promise.resolve(); /* 上一輪還沒回來就跳過，不疊請求 */
@@ -2557,7 +2565,7 @@ function renderMenu(){
 function lock(expired){
  var oldToken=token;_loadSeq++;mode='locked';readonlyMode='locked';token='';role='';currentRoom=null;roomTab='staff';returnRoomId=null;window._billOrderId=null;
  sessionStorage.removeItem('ktvToken');sessionStorage.removeItem('ktvRole');
- _fullReady=false;_fullFetching=false;_verifying=false;try{localStorage.removeItem(CACHE_KEY)}catch(e){} /* lock 清緩存；待同步佇列保留，重新登入後同步 */
+ _fullReady=false;_fullFetching=false;_verifying=false;/* 資料存平板內部：登出不清緩存，離線可再登入；待同步保留 */
  closeModal();$('overlay').innerHTML='';window._pinShown=false;var ap=$('authPill');if(ap)ap.style.display='none';data=null;viewData=null;viewerLastAt=null;viewerOnline=true;setHtml($('main'),loginCardHtml());document.body.className='locked';setHtml($('mainnav'),'');setHtml($('subnav'),'');$('hintbar').textContent='';updateSyncPill();
  if(oldToken&&!expired)api({action:'logout',token:oldToken});
 }
@@ -2613,7 +2621,7 @@ function pinPad(which){
        document.querySelectorAll('.keypad button').forEach(function(b){b.disabled=false;});
        return;
      }
-     _verifying=false;token=r.token;role=r.role;mode=which;data=r.data;_fullReady=!isViewer&&!r.data._lite;lastLoadAt=Date.now();_adminOnline=true;updateLastUpd();
+     _verifying=false;token=r.token;role=r.role;if(!isViewer)saveLocalPin(pin);mode=which;data=r.data;_fullReady=!isViewer&&!r.data._lite;lastLoadAt=Date.now();_adminOnline=true;updateLastUpd();
      sessionStorage.setItem('ktvToken',token);sessionStorage.setItem('ktvRole',role);
      if(isViewer){
        if(!data||!Array.isArray(data.rooms)){busy=false;$('pinErr').textContent='伺服器資料格式異常';go.disabled=false;go.classList.remove('busy');go.textContent=goLabel;if(cancel)cancel.disabled=false;document.querySelectorAll('.keypad button').forEach(function(b){b.disabled=false;});return;}
@@ -2622,6 +2630,11 @@ function pinPad(which){
      }
      if(!validData(data)){busy=false;$('pinErr').textContent='伺服器資料格式異常';go.disabled=false;go.classList.remove('busy');go.textContent=goLabel;if(cancel)cancel.disabled=false;document.querySelectorAll('.keypad button').forEach(function(b){b.disabled=false;});return;}pendingOps().forEach(function(op){applyOpToData(data,op)});mode='admin';_syncBlocked=false;ensureFixedProducts(true);cacheSaveData();closeModal();view='admin';adminTab='rooms';orderSearch='';orderStatus='全部';render();flushSync();if(!_fullReady)fetchFull(); /* 第二段背景補舊單/logs */
    }).catch(function(){
+     if(!isViewer&&checkLocalPin(pin)&&cacheLoadData()){ /* 沒網路：會計本機登入，資料用平板內部，操作進待同步 */
+       _verifying=false;token='local-offline';role='admin';mode='admin';data=cacheLoadData();_fullReady=true;
+       sessionStorage.setItem('ktvToken',token);sessionStorage.setItem('ktvRole',role);
+       pendingOps().forEach(function(op){applyOpToData(data,op)});ensureFixedProducts(true);cacheSaveData();
+       closeModal();view='admin';adminTab='rooms';render();updateSyncPill();toast('離線本機模式：照常操作，有網路重新登入會計同步');return;}
      busy=false;pin='';draw();
      if(_verifying){_verifying=false;data=null;mode='locked';render();}
      $('pinErr').textContent='連線失敗，請檢查網路後再試';
@@ -3205,8 +3218,62 @@ function bleLinesCanvas(lines){
  });
  return canvas;
 }
-function blePrintLines(lines){
- if(!window.AndroidPrinter){toast('藍牙列印請用KTV會計系統APK開啟，網頁版連不到MXW-W5');return false;}
+/* 藍牙未連接 -> 自動送回電腦主機 POST /api/print（host/ktv-host，電腦 /admin 列印佇列印）。
+   主機位址：上次成功的主機 > 更新來源 > 目前頁面本身是區網主機 > ktv-host.local:8080。
+   同一張單重試用同 id，主機冪等不重複排。手機網頁版沒藍牙橋接也走這條。 */
+function printHostCandidates(){
+ var out=[],seen={};
+ function add(raw){
+  var u=String(raw||'').trim();if(!u)return;
+  if(!/^https?:\/\//i.test(u))u='http://'+u;
+  try{var p=new URL(u);var o=p.origin;if(o&&o!=='null'&&!seen[o]){seen[o]=1;out.push(o);}}catch(e){}
+ }
+ try{add(localStorage.getItem('ktvPrintHost'));add(localStorage.getItem('ktvUpdateSource'));}catch(e){}
+ try{
+  var h=String(location.hostname||'');
+  if(h==='localhost'||/^127\./.test(h)||/^192\.168\./.test(h)||/^10\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||/\.local$/i.test(h))add(location.origin);
+ }catch(e){}
+ add('http://ktv-host.local:8080');
+ return out;
+}
+function sendPrintToComputer(lines,meta){
+ meta=meta||{};
+ var job={
+  id:meta.id||('print-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),
+  kind:meta.kind||'bill',
+  title:meta.title||String((lines&&lines[0])||'列印單').slice(0,60),
+  lines:(lines||[]).map(function(x){return String(x);}),
+  source:window.AndroidPrinter?'android-no-bluetooth':'web-no-bluetooth',
+  copies:1
+ };
+ var hosts=printHostCandidates();
+ toast('藍牙未連接，送回電腦列印中…');
+ function tryHost(i){
+  if(i>=hosts.length){
+   toast('電腦也連不到，列印未送出；檢查電腦主機有開、同一個Wi-Fi');
+   return Promise.resolve(false);
+  }
+  var ctl=null,timer=null;
+  try{if(window.AbortController){ctl=new AbortController();timer=setTimeout(function(){ctl.abort();},3000);}}catch(e){}
+  var opts={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)};
+  if(ctl)opts.signal=ctl.signal;
+  return fetch(hosts[i]+'/api/print',opts).then(function(r){
+   if(timer)clearTimeout(timer);
+   return r.json().catch(function(){return{};}).then(function(j){
+    if(!r.ok||!j||j.ok!==true)throw new Error((j&&j.error)||('HTTP '+r.status));
+    try{localStorage.setItem('ktvPrintHost',hosts[i]);}catch(e){}
+    toast(j.duplicate?'這張已在電腦列印佇列':'已送回電腦列印'+(j.position?'（佇列第'+j.position+'張）':''));
+    return true;
+   });
+  }).catch(function(){
+   if(timer)clearTimeout(timer);
+   return tryHost(i+1);
+  });
+ }
+ return tryHost(0);
+}
+function blePrintLines(lines,meta){
+ if(!window.AndroidPrinter||!window.AndroidPrinter.printBitmapBase64)return sendPrintToComputer(lines,meta);
  var canvas=bleLinesCanvas(lines),W=canvas.width,H=canvas.height,bpr=Math.ceil(W/8);
  var img=canvas.getContext('2d').getImageData(0,0,W,H).data;
  var out=new Uint8Array(bpr*H);
@@ -3223,9 +3290,11 @@ function blePrintLines(lines){
  for(var j=0;j<out.length;j+=8192)
   bin+=String.fromCharCode.apply(null,out.subarray(j,Math.min(j+8192,out.length)));
  if(!window.AndroidPrinter.printBitmapBase64(btoa(bin),H)){
-  toast('印表機未連接，先連接MXW-W5（記得關Fun Print）');
-  if(window.AndroidPrinter.connect)window.AndroidPrinter.connect();
-  return false;
+  /* 藍牙未連接：不卡在連接畫面，直接送回電腦；電腦也連不到才跳藍牙連接當備援 */
+  return sendPrintToComputer(lines,meta).then(function(ok){
+   if(!ok&&window.AndroidPrinter.connect)window.AndroidPrinter.connect();
+   return ok;
+  });
  }
  toast('藍牙列印送出中…');
  return true;
@@ -3262,7 +3331,7 @@ function blePrintBill(){
  var o=data.orders.find(function(x){return x.id===window._billOrderId})||curOrder();
  if(!o){toast('先開一張結帳單');return;}
  var now=Date.now();if(now-_lastBillPrintAt<1500){toast('剛列印過，請勿連按，避免重複出紙');return;}_lastBillPrintAt=now;
- blePrintLines(billBleLines(o));
+ blePrintLines(billBleLines(o),{kind:'bill',title:'結帳單 '+o.roomNum+' '+orderNo(o),id:'bill-'+String(orderNo(o)).replace(/[^A-Za-z0-9._-]/g,'-')+'-'+now});
 }
 window.__blePrintCurrent=function(){
  var o=data&&data.orders?data.orders.find(function(x){return x.id===window._billOrderId}):null;
@@ -3285,7 +3354,7 @@ function blePrintSalary(){
  if(mode!=='admin'){toast('只有會計能藍牙列印薪資表');return;}
  if(!_salaryBleLines.length){toast('先開薪資表預覽');return;}
  if(!salaryPrintGuard())return;
- blePrintLines(_salaryBleLines);
+ blePrintLines(_salaryBleLines,{kind:'salary',title:String(_salaryBleLines[0]||'公關薪資表').slice(0,60),id:'salary-'+Date.now()});
 }
 
 /* ===== 存PDF（2026-12-25）：前端產生，不靠列印對話框，平板/APK也能存。
@@ -4460,7 +4529,7 @@ function changePin(which){
   if(v!==v2){$('pinChangeErr').textContent='兩次密碼不一樣，請重打';$('pinNew2').focus();return;}
   var go=$('pinChangeGo');go.disabled=true;go.classList.add('busy');go.textContent='修改中…';
   api({action:'login',role:'admin',pin:old}).then(function(lr){if(!lr.ok){go.disabled=false;go.classList.remove('busy');go.textContent='確定修改';$('pinChangeErr').textContent='會計密碼錯誤';$('pinOld').focus();return;}return api({action:'changePin',which:which,pin:v});}).then(function(r){if(!r)return;
-   if(r.ok){closeModal();toast(isViewer?'看台密碼已設定，看台螢幕可用看台登入':'密碼已修改');}
+   if(r.ok){if(!isViewer)saveLocalPin(v);closeModal();toast(isViewer?'看台密碼已設定，看台螢幕可用看台登入':'密碼已修改');}
    else{go.disabled=false;go.classList.remove('busy');go.textContent='確定修改';$('pinChangeErr').textContent=r.error;}
   }).catch(function(){go.disabled=false;go.classList.remove('busy');go.textContent='確定修改';$('pinChangeErr').textContent='連線失敗，請再試';});
  };
@@ -4820,12 +4889,24 @@ function updateBusyReason(){
 function updToken(){try{return localStorage.getItem('ktvUpdateToken')||'';}catch(e){return '';}}
 function updFetch(url){var h={};var t=updToken();if(t&&updSource())h['X-KTV-Token']=t;
  return fetch(url,{cache:'no-store',headers:h});}
-function updApkUrl(){var u=updUrl('ktv-pos.apk?v='+encodeURIComponent(_newVersion||APP_VERSION));
+function updApkUrl(){var dc=driveCfg();if(dc.apkId)return driveUrl(dc.apkId);var u=updUrl('ktv-pos.apk?v='+encodeURIComponent(_newVersion||APP_VERSION));
  var t=updToken();if(t&&updSource())u+='&token='+encodeURIComponent(t);return u;}
 /* 平板主動向外檢查更新：只要有外網/區網，定時向更新來源要版本檔，
    不用外面連進平板。來源任何伺服器皆可：放 version.json＋index.html＋ktv-pos.apk。
    依序試 version.json（靜態伺服器）→ api/version（主機接口）→ index.html 解析（舊來源）。 */
+/* 雲端硬碟更新（不用GitHub）：會計登入設定三個檔案ID/連結，version.json/index.html/ktv-pos.apk 放Drive共用讀取 */
+function driveCfg(){try{return JSON.parse(nStoreGet('ktvDriveUpdateV1')||'{}')||{};}catch(e){return {};}}
+function driveIdOf(v){v=String(v||'').trim();var m=v.match(/[?&]id=([\w-]{10,})/)||v.match(/\/d\/([\w-]{10,})/);return m?m[1]:(/^[\w-]{10,}$/.test(v)?v:'');}
+function driveUrl(id){return 'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&confirm=t';}
+function driveFetch(id){return fetch(driveUrl(id),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r;}).catch(function(){return fetch('https://drive.google.com/uc?export=download&confirm=t&id='+encodeURIComponent(id),{cache:'no-store'});});}
+function saveDriveCfg(){if(mode!=='admin'){toast('只有會計登入可設定更新來源');return;}
+ var c={versionId:driveIdOf($('drvVer').value),indexId:driveIdOf($('drvIdx').value),apkId:driveIdOf($('drvApk').value)};
+ nStoreSet('ktvDriveUpdateV1',JSON.stringify(c));toast('雲端硬碟更新來源已存');checkRemoteUpdate();}
 function fetchUpdateInfo(){
+ var dc=driveCfg();
+ if(dc.versionId)return driveFetch(dc.versionId).then(function(r){return r.json();}).then(function(j){
+   if(!j||!j.appVersion)throw new Error('no version');
+   return {version:String(j.appVersion),apkCode:Number(j.apkVersionCode)||0,apkSha:(j.apk&&j.apk.sha256)||'',indexSha:(j.index&&j.index.sha256)||'',processing:null,host:'雲端硬碟'};});
  var tryJson=function(file){return updFetch(updUrl(file+'?ver='+Date.now()))
   .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
   .then(function(j){
@@ -5009,13 +5090,18 @@ function apkDlClick(a){ /* 真超連結：先刷新網址；新APK原生開外�
  return true; /* 網頁版不攔截：href 本身就是下載連結 */
 }
 function showRemoteUpdate(){
- try{localStorage.removeItem('ktvCloudOff');localStorage.removeItem('ktvUpdateSource');localStorage.removeItem('ktvUpdateToken');}catch(e){}
+ try{localStorage.removeItem('ktvCloudOff');}catch(e){} var _dc=driveCfg();
  var apkHref=updApkUrl()+(updApkUrl().indexOf('?')>=0?'&':'?')+'t='+Date.now();
  $('modal').innerHTML='<div class="modal"><div class="box updbox"><h3>遠端更新</h3>'
  +'<div class="updcell" style="text-align:center;padding:18px"><div class="k">身分碼</div><div class="v" style="font-size:34px;letter-spacing:1px">yy8324744</div></div>'
  +'<div class="updconn wait" id="updConn" style="margin:12px 0">● 檢查中…</div>'
  +'<div class="muted" id="simpleConn">連接狀態讀取中…</div>'
  +'<div class="updbar" style="margin-top:12px"><i id="updBarFill"></i></div><div class="updmsg" id="updMsg">準備檢查…</div>'
+ +'<div class="muted" style="margin-top:10px">雲端硬碟更新檔（會計設定，貼分享連結或ID）</div>'
+ +'<input class="updsrc" id="drvVer" placeholder="version.json 連結" value="'+esc(_dc.versionId||'')+'">'
+ +'<input class="updsrc" id="drvIdx" placeholder="index.html 連結" value="'+esc(_dc.indexId||'')+'">'
+ +'<input class="updsrc" id="drvApk" placeholder="ktv-pos.apk 連結" value="'+esc(_dc.apkId||'')+'">'
+ +'<button style="width:100%;min-height:48px" onclick="saveDriveCfg()">存雲端硬碟來源</button>'
  +'<button class="primary" id="updCheckBtn" style="width:100%;min-height:56px;font-size:20px;margin:12px 0" onclick="checkRemoteUpdate()">檢查更新</button>'
  +'<a class="updDlLink" id="updDlLink" href="'+esc(apkHref)+'" download="ktv-pos.apk" onclick="return apkDlClick(this)">⬇ 直接下載APK</a>'
  +'<div class="row" style="margin-top:12px"><button class="grow" onclick="closeModal()">關閉</button></div>'
@@ -5180,6 +5266,16 @@ function checkRemoteUpdate(){
  }).then(done);
 }
 function applyRemoteWebUpdate(){
+ if(mode!=='admin'){toast('只有會計登入可更新');return;}
+ var dc=driveCfg();
+ if(dc.indexId&&window.AndroidPrinter&&window.AndroidPrinter.installLocalWebHtml){
+  setUpdProgress(30,'從雲端硬碟下載新版…');
+  driveFetch(dc.indexId).then(function(r){return r.text();}).then(function(html){
+   var m=html.match(/APP_VERSION\s*=\s*'([^']+)'/);if(!m)throw new Error('bad');
+   setUpdProgress(90,'驗證通過，裝進平板…');
+   if(!window.AndroidPrinter.installLocalWebHtml(html))throw new Error('install');
+  }).catch(function(){setUpdProgress(0,'雲端硬碟下載失敗，檢查分享權限');toast('更新失敗');});
+  return;}
  if(cloudOff()){toast('雲端已關閉，只走本機接口');return;}
  if(_syncing||_saveBusy>0){toast('⚠ 同步處理中，先完成再更新');return;}
  if(_updOnline&&_updOnline<=APP_VERSION&&!updSource()){toast('已是最新版');return;}

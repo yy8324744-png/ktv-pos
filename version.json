@@ -1,17 +1,17 @@
 {
  "ok": true,
  "host": "static",
- "appVersion": "20261225-0920",
- "apkVersionCode": 16,
+ "appVersion": "20261225-0940",
+ "apkVersionCode": 17,
  "index": {
   "exists": true,
-  "size": 433340,
-  "sha256": "6e657da3ab25d94916efd746b2acba09a4630b845240846319fd30ca76bac8fe"
+  "size": 440807,
+  "sha256": "0d0d0c7c9a20a271e3bfe5d5b4c386e86bdd703f199d971eedb709b96e626341"
  },
  "apk": {
   "exists": true,
-  "size": 70465,
-  "sha256": "052a18e9e134d82b36d83c2a9363f8132d5a29cecf9cb091f3f85b6d6419f14f"
+  "size": 193408,
+  "sha256": "0484e45291b301c6bafd7bd6a574261298713642569df37006965031653e870d"
  },
- "generatedAt": "2026-12-24T18:19:37"
+ "generatedAt": "2026-12-24T21:16:33"
 }
