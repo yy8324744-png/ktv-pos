@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#1d5fd6">
 <link rel="manifest" href="manifest.webmanifest">
@@ -886,6 +886,232 @@ h3{font-size:16px;margin:0 0 6px}
 #updateBanner button{background:#f59e0b;border-color:#f59e0b;color:#17233b;min-height:44px;border-radius:999px;padding:8px 20px;font-weight:800}
 #updateBanner .ubx{background:transparent;border-color:transparent;color:#cbd5e1;min-height:44px;padding:8px 10px;box-shadow:none}
 @media print{#updateBanner{display:none!important}}
+
+/* ============================================================
+   小先行等比例設計系統（2026-12-24 使用者指示重做）
+   基準：手機 390px 先成立 → 平板/電腦用同一套 token 等比例放大
+   token 公式（390 / 820 / 1180 實算）：
+   --page 頁邊距   clamp(6, 1.54vw, 14)          = 6 / 12.6 / 14
+   --gap  格距     clamp(4, 1.03vw, 9)           = 4 / 8.4 / 9
+   --fs   內文     clamp(15, 12+.77vw, 18)       = 15 / 18 / 18
+   --fs-s 小字     clamp(11, 9+.51vw, 14)        = 11 / 13.2 / 14
+   --fs-t 標題     clamp(19, 15+1.03vw, 26)      = 19 / 23.4 / 26
+   --btn  按鈕高   clamp(46, 40+1.54vw, 56)      = 46 / 52.6 / 56
+   --mpad 彈窗內距 clamp(14, 10+1.03vw, 22)      = 14 / 18.4 / 22
+   放大方式：字級/間距/按鈕同比例長大＋欄數增加，比例不變形；
+   電腦=平板同版面（另有鍵盤/滑鼠），不再各尺寸各寫一套數字。
+   ============================================================ */
+:root{
+ --page:clamp(6px,1.54vw,14px);
+ --gap:clamp(4px,1.03vw,9px);
+ --fs:clamp(15px,calc(12px + .77vw),18px);
+ --fs-s:clamp(11px,calc(9px + .51vw),14px);
+ --fs-t:clamp(19px,calc(15px + 1.03vw),26px);
+ --btn:clamp(46px,calc(40px + 1.54vw),56px);
+ --cpad:clamp(10px,calc(7px + .77vw),17px);
+ --mpad:clamp(14px,calc(10px + 1.03vw),22px);
+ --rad:clamp(12px,calc(9px + .77vw),18px);
+ --vvh:100dvh;--vvtop:0px;
+}
+html,body{overflow-x:hidden}
+body{font-size:var(--fs)}
+body.modal-open{overflow:hidden}
+button{font-size:var(--fs);min-height:var(--btn);border-radius:calc(var(--rad) - 2px)}
+input,select,textarea{font-size:max(16px,var(--fs));min-height:var(--btn);border-radius:calc(var(--rad) - 2px)}
+label{font-size:calc(var(--fs-s) + 2px);margin:calc(var(--gap) + 4px) 0 4px}
+h2{font-size:var(--fs-t);margin:2px 0 calc(var(--gap) + 4px)}
+h3{font-size:calc(var(--fs) + 2px);margin:0 0 calc(var(--gap) + 2px)}
+.big{font-size:clamp(19px,calc(16px + .77vw),24px)}
+main{padding:var(--page)}
+.card{padding:var(--cpad);margin-bottom:calc(var(--gap) + 4px);border-radius:var(--rad)}
+.row{gap:var(--gap)}
+/* 頂欄：時鐘/導覽同比例 */
+header{padding:calc(var(--page)*.7) var(--page) calc(var(--page)*.4)}
+.clock{font-size:clamp(24px,calc(19px + 1.28vw),38px)!important}
+.biz{font-size:var(--fs-s)}
+.modewrap{padding:2px var(--page) calc(var(--page)*.6)}
+.mainnav{gap:var(--gap);padding:3px}
+.mainnav button{min-height:clamp(40px,calc(36px + 1.03vw),50px)!important;border-radius:calc(var(--rad) - 3px)}
+.mainnav button b{font-size:clamp(15px,calc(13px + .51vw),19px)!important}
+.subnav{gap:var(--gap);margin-top:calc(var(--gap)*.7)}
+.subnav button{min-height:clamp(36px,calc(32px + 1.03vw),46px)!important;font-size:clamp(14px,calc(12px + .51vw),17px)}
+.acctstrip{gap:calc(var(--gap) + 1px);margin:0 0 calc(var(--gap) + 2px)}
+.acctstrip .stat{font-size:calc(var(--fs-s) + 2px);padding:calc(var(--gap)*.8) calc(var(--gap) + 5px)}
+.acctstrip .stat b{font-size:calc(var(--fs-s) + 3px)}
+.acctstrip button{min-height:clamp(34px,calc(30px + 1.03vw),44px);font-size:calc(var(--fs-s) + 2px)}
+/* 包廂牆/看台牆：手機5欄一屏只留幹部/房號/公關幾位，放大只加欄與字 */
+.rooms,.viewerwall,.skel{gap:var(--gap)}
+.room,.vroom{padding:calc(var(--gap) + 1px) calc(var(--gap) + 2px) calc(var(--gap) + 1px) calc(var(--gap) + 6px)!important;
+ border-radius:calc(var(--rad) - 3px);min-height:clamp(66px,calc(56px + 2.56vw),100px)!important}
+.skel div{min-height:clamp(66px,calc(56px + 2.56vw),100px);border-radius:calc(var(--rad) - 3px)}
+.room .mgr,.vroom .vmgr{font-size:clamp(11px,calc(9px + .51vw),14px);min-height:1.25em;line-height:1.25}
+.room .num,.vroom .vnum{font-size:clamp(20px,5.13vw,36px)!important;line-height:1.08}
+.room .st,.vroom .vst{font-size:clamp(10px,calc(8.5px + .38vw),12.5px);padding:1px 6px;white-space:nowrap;flex:none}
+.room .meta,.vroom .vmeta{font-size:clamp(10.5px,calc(9px + .38vw),13px);line-height:1.3}
+.room .meta .prnames,.vroom .vstaff{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.vroom .vstaff{font-size:clamp(11px,calc(9.5px + .38vw),14px);max-height:2.6em;overflow:hidden}
+@media(max-width:699px){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr)!important}
+ .room .numrow,.vroom .vtop{flex-direction:column;align-items:flex-start;gap:2px}
+ .room .roomextra{display:none}
+}
+@media(min-width:700px) and (max-width:1023px) and (orientation:portrait){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(4,1fr)}
+ .room,.vroom,.skel div{min-height:108px!important}
+ .room .num,.vroom .vnum{font-size:38px!important}
+}
+@media(min-width:700px) and (orientation:landscape){
+ .rooms,.viewerwall,.skel{grid-template-columns:repeat(5,1fr)}
+ .room,.vroom,.skel div{min-height:100px!important}
+}
+@media(min-width:1600px) and (orientation:landscape){.rooms,.viewerwall,.skel{grid-template-columns:repeat(6,1fr)}}
+/* 公關格子：手機3欄加密，放大加欄不拉寬單格 */
+.staffgrid{gap:calc(var(--gap) + 2px)}
+.staffcard{padding:calc(var(--gap) + 3px);gap:calc(var(--gap)*.8);border-radius:calc(var(--rad) - 3px)}
+.staffcard .sc-name{font-size:clamp(16px,calc(14px + .51vw),19px);line-height:1.2;overflow-wrap:anywhere}
+.staffcard .sc-note{font-size:calc(var(--fs-s) + 1px)}
+.staffcard .segtime{font-size:calc(var(--fs-s) + 2px)}
+.staffcard select,.staffcard button,.staffcard .sc-sub button{min-height:clamp(44px,calc(40px + 1.03vw),50px)}
+@media(max-width:699px){.staffgrid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:700px){.staffgrid{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:900px){.staffgrid{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:1200px){.staffgrid{grid-template-columns:repeat(6,1fr)}}
+/* 包廂內：手機分頁、平板橫向左右分欄（比例同源） */
+.overlay{padding:var(--page);padding-bottom:calc(var(--page) + env(safe-area-inset-bottom,0px));height:100dvh;overscroll-behavior:contain}
+.overlay>*{max-width:1600px}
+.roomhead{top:calc(-1 * var(--page));padding:var(--page) 0 calc(var(--gap) + 2px)}
+.roomtitlerow .big{font-size:clamp(20px,calc(17px + .77vw),27px)}
+.backbtn{min-height:clamp(38px,calc(34px + 1.03vw),46px);font-size:calc(var(--fs-s) + 3px)}
+.roomtabs{gap:calc(var(--gap) + 1px);margin-top:calc(var(--gap) + 2px)}
+.roomtabs button{min-height:clamp(42px,calc(38px + 1.03vw),50px);font-size:clamp(14px,calc(12.5px + .38vw),17px);padding:4px 2px;border-radius:calc(var(--rad) - 4px)}
+.quickbar{gap:var(--gap);padding:calc(var(--gap) + 2px);margin:calc(var(--gap) + 2px) 0 calc(var(--gap) + 4px);border-radius:var(--rad)}
+.quickbar .qamt b{font-size:clamp(22px,calc(18px + 1.03vw),30px)}
+.quickbar button{min-height:clamp(48px,calc(43px + 1.28vw),58px);font-size:clamp(16px,calc(14px + .51vw),19px)}
+@media(max-width:699px){.quickbar button{flex:1 1 42%}.quickbar .qamt{flex:1 1 100%}}
+.tabnext{gap:var(--gap);margin-top:calc(var(--gap) + 4px)}
+.tabnext button{min-height:var(--btn);font-size:calc(var(--fs) + 1px)}
+.dishgrid,.grid{gap:calc(var(--gap) + 3px);grid-template-columns:repeat(auto-fill,minmax(clamp(104px,28vw,180px),1fr))}
+button.dish{min-height:clamp(72px,calc(62px + 2.56vw),92px);font-size:calc(var(--fs) + 1px);border-radius:var(--rad)}
+.orderitem{padding:calc(var(--gap) + 4px) calc(var(--gap) + 6px);border-radius:calc(var(--rad) - 3px)}
+.orderitem .qtybtn{width:var(--btn);height:var(--btn);min-height:var(--btn)}
+/* 後台/報表：小尺寸卡片式、放大成表格，寬表在自己容器橫捲不撐破頁面 */
+.reportgrid{gap:calc(var(--gap) + 3px);grid-template-columns:repeat(auto-fit,minmax(clamp(148px,42vw,200px),1fr))}
+.reportstat{padding:var(--cpad);border-radius:var(--rad)}
+.reportstat .v{font-size:clamp(22px,calc(18px + 1.03vw),28px)}
+.salarywrap,.card{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.salarytable{min-width:980px}
+.card table{font-size:calc(var(--fs) - 1px)}
+td,th{padding:calc(var(--gap) + 3px) calc(var(--gap) + 4px)}
+.adminfilter{gap:var(--gap)}
+.rangechips{gap:calc(var(--gap) + 1px)}
+.rangechips button{min-height:clamp(38px,calc(34px + 1.03vw),46px);font-size:calc(var(--fs-s) + 3px)}
+.logincard{width:min(94vw,480px);margin:clamp(16px,6vh,48px) auto;padding:clamp(20px,calc(14px + 1.54vw),34px)}
+.loginbtns button{min-height:clamp(56px,calc(50px + 1.54vw),68px);font-size:clamp(19px,calc(16px + .77vw),23px)}
+.viewerbar{gap:calc(var(--gap) + 1px);font-size:calc(var(--fs-s) + 3px)}
+/* ===== 彈出視窗系統（全部 modal 共用同一套） =====
+   手機：底部抽屜（拇指可按、鍵盤彈出跟著 visualViewport 縮）
+   平板/電腦：置中，寬度封頂不變巨大空框（一般540/表單680/寬內容600）
+   標題黏頂＋✕ 永遠找得到；主要按鈕列黏底；內容自己捲 */
+.modal{position:fixed;left:0;right:0;bottom:auto;top:var(--vvtop,0px);height:var(--vvh,100dvh);
+ z-index:50;display:flex;justify-content:center;align-items:flex-end;padding:0;
+ background:rgba(15,35,65,.48);backdrop-filter:blur(3px);overscroll-behavior:contain}
+.modal .box{position:relative;background:var(--surface);width:100%;max-width:100%;
+ max-height:calc(var(--vvh,100dvh) - 12px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;border-radius:calc(var(--rad) + 4px) calc(var(--rad) + 4px) 0 0;
+ padding:var(--mpad);padding-bottom:calc(var(--mpad) + env(safe-area-inset-bottom,0px));
+ box-shadow:var(--sh-modal);animation:pop .18s ease-out;scroll-padding-top:64px;scroll-padding-bottom:84px}
+.modal .box>*{max-width:100%}
+.modal .box>h2:first-child,.modal .box>h3:first-child{position:sticky;top:calc(-1 * var(--mpad));z-index:3;
+ background:var(--surface);margin:calc(-1 * var(--mpad)) calc(-1 * var(--mpad)) calc(var(--gap) + 4px);
+ padding:var(--mpad) calc(var(--mpad) + 52px) calc(var(--gap) + 2px) var(--mpad);
+ border-bottom:1px solid var(--line2)}
+.modal .box>h3:first-child{padding-left:calc(var(--mpad) + 12px)}
+.modal .box>h3:first-child::before{left:var(--mpad);top:calc(var(--mpad) + 3px);bottom:calc(var(--gap) + 5px)}
+.modal-x{position:sticky;top:calc(var(--mpad) - 6px);float:right;z-index:4;margin:0 0 -44px 8px;
+ width:44px;height:44px;min-height:44px;padding:0;border-radius:999px;font-size:20px;line-height:1;
+ background:var(--surface2);border-color:var(--line);color:var(--muted)}
+.modal .box.no-title .modal-x{margin-bottom:8px}
+.modal .box>.row:last-child:not(.modal-actions){position:static;background:transparent;padding:0}
+.modal .box>.row.modal-actions{position:sticky;bottom:calc(-1 * (var(--mpad) + env(safe-area-inset-bottom,0px)));z-index:3;background:var(--surface);
+ margin:calc(var(--gap) + 6px) calc(-1 * var(--mpad)) calc(-1 * (var(--mpad) + env(safe-area-inset-bottom,0px)));
+ padding:calc(var(--gap) + 4px) var(--mpad) calc(var(--mpad) + env(safe-area-inset-bottom,0px));
+ border-top:1px solid var(--line2);flex-wrap:nowrap}
+.modal .box>.row.modal-actions button{min-height:clamp(50px,calc(45px + 1.28vw),60px);font-size:clamp(16px,calc(14px + .51vw),19px);font-weight:800;min-width:0}
+.modal .box .row{flex-wrap:wrap}
+.modal .box .row button{min-width:0;overflow-wrap:anywhere}
+.modal .box button[data-ask]{min-height:clamp(50px,calc(45px + 1.28vw),60px)!important;font-size:clamp(16px,calc(14px + .51vw),19px)!important}
+.modal .box .big{overflow-wrap:anywhere;line-height:1.5}
+.modal .box p,.modal .box li{overflow-wrap:anywhere}
+.modal .box .card{margin:calc(var(--gap) + 2px) 0}
+.formerr{min-height:1.5em;font-size:calc(var(--fs-s) + 2px)}
+.editgrid{display:block}
+.consentbox{padding:var(--cpad);border-radius:var(--rad);margin-top:calc(var(--gap) + 6px)}
+.consentbox .checkrow{min-height:var(--btn);font-size:var(--fs)}
+.holdchips{gap:var(--gap)}
+.holdchips button{min-height:clamp(44px,calc(40px + 1.03vw),52px);font-size:calc(var(--fs-s) + 3px)}
+.openmgr-input{min-height:clamp(56px,calc(50px + 1.54vw),68px);font-size:clamp(21px,calc(18px + .77vw),26px);padding:10px 14px}
+.openmgr-quick .chips{gap:var(--gap)}
+.openmgr-quick .chips button{min-height:clamp(48px,calc(43px + 1.28vw),58px);font-size:clamp(17px,calc(15px + .51vw),20px);padding:6px 18px}
+.openmgr-hint{font-size:calc(var(--fs-s) + 3px);min-height:1.5em}
+.openmgr-actions button{min-height:clamp(52px,calc(47px + 1.28vw),62px);font-size:clamp(17px,calc(15px + .51vw),20px)}
+/* 密碼盤/數字盤：格子隨寬放大，拇指好按 */
+.keypad{width:min(100%,clamp(300px,86vw,384px));gap:clamp(8px,2.05vw,12px);margin:auto}
+.keypad button{min-height:clamp(54px,calc(46px + 2.05vw),68px);font-size:clamp(23px,calc(19px + 1.03vw),30px);border-radius:999px;padding:4px}
+.keypad button:nth-child(10),.keypad button:nth-child(12){font-size:clamp(15px,calc(13px + .51vw),18px)}
+.pinDots{min-height:clamp(42px,calc(37px + 1.28vw),52px);font-size:clamp(22px,calc(18px + 1.03vw),28px)}
+/* 結帳單/日帳條預覽：紙寬封頂，字隨比例 */
+.receipt{width:min(520px,100%);padding:clamp(14px,calc(10px + 1.03vw),24px) clamp(12px,calc(9px + .77vw),22px);
+ font-size:clamp(15px,calc(13px + .51vw),17px);overflow-wrap:anywhere}
+.receipt h2{font-size:clamp(22px,calc(18px + 1.03vw),27px)}
+.receipt table{font-size:clamp(13.5px,calc(12px + .38vw),16px)}
+.receipt td,.receipt th{padding:calc(var(--gap)*.8) calc(var(--gap)*.7)}
+.receipt .tot div{font-size:clamp(17px,calc(15px + .51vw),20px);padding:calc(var(--gap) + 4px) 4px}
+.daystrip{width:min(340px,100%);padding:clamp(14px,calc(10px + 1.03vw),20px) clamp(12px,calc(9px + .77vw),18px)}
+.daystrip .dsrow{font-size:clamp(14.5px,calc(13px + .38vw),16px)}
+.handover{font-size:clamp(15px,calc(13.5px + .38vw),17px);line-height:1.55}
+.handover h4{font-size:calc(var(--fs) + 1px);margin:calc(var(--gap) + 6px) 0 4px}
+.handover ul{padding-left:20px;margin:4px 0}
+/* 平板/電腦：彈窗置中、寬度封頂（同比例放大，不拉成空框） */
+@media(min-width:700px){
+ .modal{align-items:center;padding:var(--page)}
+ .modal .box{width:min(100%,540px);max-width:min(94vw,600px);border-radius:calc(var(--rad) + 2px);
+  max-height:calc(var(--vvh,100dvh) - var(--page)*2)}
+ .modal .box.editbox{width:min(100%,680px);max-width:min(94vw,680px)}
+ .editgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(var(--gap) + 7px)}
+ .modal .box>.row.modal-actions{padding-bottom:var(--mpad)}
+}
+/* toast / 無線電橫幅 / 更新橫幅：不超出螢幕、長字換行、避開安全區 */
+#toast{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 20px);
+ white-space:normal;overflow-wrap:anywhere;border-radius:16px;
+ padding:calc(var(--gap) + 6px) calc(var(--gap) + 14px);font-size:clamp(15px,calc(13px + .51vw),19px);line-height:1.4}
+#radioBanner{top:calc(10px + env(safe-area-inset-top,0px));max-width:calc(100vw - 20px);
+ padding:calc(var(--gap) + 6px) calc(var(--gap) + 14px);font-size:clamp(19px,calc(16px + .77vw),28px);overflow-wrap:anywhere}
+#updateBanner{bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center;border-radius:18px}
+#updateBanner button{min-height:44px}
+/* 手機下拉選單：寬高封頂可捲，項目拇指高 */
+@media(max-width:699px){
+ .navmobile>button{min-height:clamp(42px,calc(38px + 1.03vw),48px)!important;font-size:16px}
+ .menupanel{width:min(260px,calc(100vw - 16px));max-height:calc(var(--vvh,100dvh) - 130px);overflow-y:auto;overscroll-behavior:contain}
+ .menupanel button{min-height:50px;font-size:17px}
+ .biz{display:none}
+ body.admin #logoutBtn{display:none}
+}
+@media(min-width:700px){.navmobile{display:none!important}.navfull{display:contents!important}}
+/* 平板橫向分欄沿用定案，欄寬隨比例（右欄 330→360） */
+@media(min-width:700px) and (orientation:landscape){
+ .roomcols{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,28vw,360px);gap:calc(var(--gap) + 4px);align-items:start}
+ .roommain{min-width:0}
+ .roomaside{display:block;position:sticky;top:0}
+ .overlay .quickbar{display:none}
+ .roommain .staffgrid{grid-template-columns:repeat(3,1fr)}
+ .asideamt b{font-size:clamp(30px,calc(24px + 1.54vw),38px)}
+ .asidebtns button{min-height:clamp(52px,calc(47px + 1.28vw),60px);font-size:calc(var(--fs) + 1px)}
+ .asidestaff button{min-height:44px}
+ .tabnext{display:none}
+}
+@media(min-width:1280px) and (orientation:landscape){.roommain .staffgrid{grid-template-columns:repeat(4,1fr)}}
+.chips{gap:var(--gap)}.chips button{min-height:var(--btn);font-size:var(--fs)}
+@media print{#toast,#radioBanner,#updateBanner,.modal{display:none!important}}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -896,7 +1122,7 @@ h3{font-size:16px;margin:0 0 6px}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261224-2303'; /* 改版只改這行：日期-時間，越大越新 */
+var APP_VERSION='20261224-2313'; /* 改版只改這行：日期-時間，越大越新 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -3351,5 +3577,53 @@ setTimeout(checkForUpdate,8000); /* 開頁8秒後先查一次，不跟登入搶�
 setInterval(checkForUpdate,5*60*1000); /* 之後每5分鐘查一次 */
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkForUpdate();}); /* 回到前景立刻查 */
 window.addEventListener('online',checkForUpdate);
+
+/* ===== 小先行彈窗行為：鍵盤高度跟隨＋✕關閉鈕＋主要按鈕黏底 =====
+   只做版面行為，不改任何功能邏輯；✕ 優先觸發彈窗原本的取消/返回/關閉。 */
+(function(){
+ function setVV(){
+  var vv=window.visualViewport,h=vv?vv.height:window.innerHeight,t=vv?vv.offsetTop:0;
+  document.documentElement.style.setProperty('--vvh',h+'px');
+  document.documentElement.style.setProperty('--vvtop',t+'px');
+ }
+ setVV();
+ if(window.visualViewport){visualViewport.addEventListener('resize',setVV);visualViewport.addEventListener('scroll',setVV);}
+ window.addEventListener('resize',setVV);window.addEventListener('orientationchange',function(){setTimeout(setVV,120);});
+ function enhance(){
+  var modal=document.querySelector('#modal .modal'),box=document.querySelector('#modal .box');
+  document.body.classList.toggle('modal-open',!!box);
+  if(!box)return;
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  if(!box.querySelector('.modal-x')){
+   var x=document.createElement('button');x.type='button';x.className='modal-x';x.textContent='✕';
+   x.setAttribute('aria-label','關閉彈窗');
+   x.onclick=function(){
+    var btns=[].slice.call(box.querySelectorAll('button')).filter(function(b){return b!==x&&!b.disabled;});
+    var pick=null,labels=['取消','返回','返回修改','返回改名','← 返回','關閉'];
+    for(var i=0;i<labels.length&&!pick;i++)pick=btns.filter(function(b){return b.textContent.trim()===labels[i];})[0];
+    if(pick)pick.click();else if(typeof closeModal==='function')closeModal();
+   };
+   var first=box.firstElementChild;
+   if(!first||!/^H[23]$/.test(first.tagName))box.classList.add('no-title');
+   box.insertBefore(x,box.firstChild);
+  }
+  if(!box.querySelector('.modal-actions')){
+   var rows=[].slice.call(box.querySelectorAll(':scope > .row'));
+   var act=null;
+   for(var i=rows.length-1;i>=0;i--){if(rows[i].querySelector('button.primary,button.danger')){act=rows[i];break;}}
+   if(!act&&rows.length)act=rows[rows.length-1];
+   if(act)act.classList.add('modal-actions');
+  }
+ }
+ var mo=new MutationObserver(function(){enhance();});
+ var host=document.getElementById('modal');if(host)mo.observe(host,{childList:true});
+ enhance();
+ document.addEventListener('focusin',function(e){
+  var el=e.target;
+  if(!el||!el.closest||!el.closest('#modal .box'))return;
+  if(!/INPUT|SELECT|TEXTAREA/.test(el.tagName))return;
+  setTimeout(function(){try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(_){el.scrollIntoView();}},260);
+ });
+})();
 </script>
 </body></html>
