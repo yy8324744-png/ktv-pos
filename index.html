@@ -513,6 +513,32 @@ button.settlebtn{background:#174ea8;border-color:#174ea8;color:#fff;font-weight:
 @media(max-width:699px){.holdbadge,.settlebadge{display:inline-block;max-width:100%;font-size:13px;line-height:1.35;padding:4px 7px;vertical-align:top;overflow-wrap:anywhere}.orderrow .ops button{min-width:0}}
 @media(min-width:1600px){.rooms{grid-template-columns:repeat(6,1fr)}}
 .segwarn{display:inline-block;color:#8f1228;background:#fde8ec;border-radius:8px;padding:2px 7px;font-weight:800}
+
+/* 會計角度介面優化：一天流程一眼看、一步到位 */
+.acctstrip{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding:2px}
+.acctstrip::-webkit-scrollbar{display:none}
+.acctstrip .stat{flex:none;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;white-space:nowrap}
+.acctstrip .stat b{font-size:20px;color:var(--blue-d);font-variant-numeric:tabular-nums}
+.acctstrip button{flex:none;min-height:52px;font-weight:900;white-space:nowrap}
+.acctstrip button.warn{background:#fff3cd;border-color:#f0c36d;color:#6b4e00}
+.acctstrip button.overdue{background:#fde8ec;border-color:#e58aa0;color:#8f1228}
+.room .mgr{font-size:19px;min-height:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .numrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.room .amtline{font-size:24px;text-align:right;letter-spacing:.01em}
+.room .amtline small{display:block;font-size:13px;color:var(--muted);font-weight:700}
+.room .meta{font-size:15px;color:var(--muted);font-weight:700;line-height:1.5;font-variant-numeric:tabular-nums}
+.room .meta .inroom{color:var(--blue-d);font-weight:900}
+.quickbar{position:sticky;top:0;z-index:15;display:flex;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.97);border:1.5px solid var(--line);border-radius:16px;padding:10px;margin:10px 0 14px;box-shadow:0 8px 24px rgba(23,52,92,.16)}
+.quickbar .qamt{flex:1 1 150px;display:flex;flex-direction:column;justify-content:center;padding:0 6px}
+.quickbar .qamt small{color:var(--muted);font-weight:800}
+.quickbar .qamt b{font-size:28px;line-height:1.1;color:var(--blue-d);font-variant-numeric:tabular-nums;white-space:nowrap}
+.quickbar button{flex:1 1 120px;min-height:60px;font-size:18px;font-weight:900}
+.orderrow .ops button{min-height:52px;font-weight:800}
+.orderrow .ops .settlebtn,.orderrow .ops .returnbtn{flex:1 1 110px;font-size:17px}
+.orderrow .amt{font-size:19px}
+td.r,.amt,.reportstat .v,.daystrip b{font-variant-numeric:tabular-nums}
+@media(max-width:699px){.room .amtline{font-size:20px}.room .mgr{font-size:17px}.quickbar button{flex:1 1 42%;min-height:56px;font-size:17px}.quickbar .qamt{flex:1 1 100%}.acctstrip .stat{font-size:15px;padding:7px 11px}}
+@media(min-width:700px) and (max-width:1023px){.room{min-height:168px}.quickbar button{min-height:60px}}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><div class="grow"></div><span class="pill" id="authPill">會計已登入</span><span class="pill" id="syncPill" onclick="flushSync(true)" title="點一下立即同步" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><button id="refreshBtn" onclick="manualRefresh()">重新整理</button><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -597,13 +623,22 @@ function mockApi(body){
    if(body.pin!==window.__MOCK_PIN__)return Promise.resolve({ok:false,error:'密碼錯誤'});
    return Promise.resolve({ok:true,token:'mock',role:body.role,data:db});
  }
- if(body.action==='getState')return Promise.resolve({ok:true,role:body.token==='mock'?'admin':'cadre',data:db});
- if(body.action==='save'){
-   if(!body.token)return Promise.resolve({ok:false,error:'需要密碼解鎖'});
-   var arr=db[body.collection],i=arr.findIndex(function(x){return x.id===body.item.id});
-   if(i>=0)arr[i]=body.item;else arr.push(body.item);saveDb();return Promise.resolve({ok:true});
+ if(body.action==='getState'){if(!body.token)return Promise.resolve({ok:false,error:'登入已過期，請重新登入',expired:true});return Promise.resolve({ok:true,role:'admin',data:db});}
+ if(body.action==='save'||body.action==='batch'){
+   if(!body.token)return Promise.resolve({ok:false,error:'登入已過期，請重新登入',expired:true});
+   var ops=body.action==='batch'?body.ops:[body],results=[];
+   for(var k=0;k<ops.length;k++){var op=ops[k];
+     if(op.action==='remove'){db[op.collection]=db[op.collection].filter(function(x){return x.id!==op.id});results.push({collection:op.collection,id:op.id,_v:null});continue;}
+     var arr=db[op.collection],i=arr.findIndex(function(x){return x.id===op.item.id});
+     var old=i>=0?arr[i]:null;
+     if(op.baseV!=null&&old&&old._v!=null&&Number(op.baseV)!==Number(old._v))return Promise.resolve({ok:false,error:'資料已被其他裝置更新，請重新整理後再操作'});
+     op.item._v=(old&&old._v!=null?Number(old._v):0)+1;
+     if(i>=0)arr[i]=op.item;else arr.push(op.item);
+     results.push({collection:op.collection,id:op.item.id,_v:op.item._v});
+   }
+   saveDb();return Promise.resolve({ok:true,results:results});
  }
- if(body.action==='remove'){db[body.collection]=db[body.collection].filter(function(x){return x.id!==body.id});saveDb();return Promise.resolve({ok:true});}
+ if(body.action==='remove'){db[body.collection]=db[body.collection].filter(function(x){return x.id!==body.id});saveDb();return Promise.resolve({ok:true,results:[{collection:body.collection,id:body.id,_v:null}]});}
  return Promise.resolve({ok:true});
 }
 function rawApi(body){
@@ -613,7 +648,7 @@ function rawApi(body){
  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined}).then(function(r){if(timer)clearTimeout(timer);return r.json()}).catch(function(e){if(timer)clearTimeout(timer);throw e});
 }
 /* 緩存加速：預載全部資料、每筆先存 localStorage 立刻顯示，背景同步 Apps Script。密碼不存緩存 */
-var CACHE_KEY='ktvCacheDataV1',PENDING_KEY='ktvPendingSyncV1',_syncing=false,_syncTimer=null,_memPending=null,_syncBlocked=false,_storageWarned=false,_loadSeq=0;
+var CACHE_KEY='ktvCacheDataV1',PENDING_KEY='ktvPendingSyncV1',_syncing=false,_syncTimer=null,_flushTimer=null,_inflightQids={},_memPending=null,_syncBlocked=false,_storageWarned=false,_loadSeq=0;
 function storageFailToast(){if(!_storageWarned){_storageWarned=true;setTimeout(function(){toast('本機儲存失敗，待同步資料先放記憶體，請勿關閉頁面')},0);}}
 function validData(d){if(!d||typeof d!=='object'||Array.isArray(d))return false;var cols=['rooms','managers','staff','agencies','products','orders','logs'];for(var i=0;i<cols.length;i++){if(!Array.isArray(d[cols[i]]))return false;for(var j=0;j<d[cols[i]].length;j++){var x=d[cols[i]][j];if(!x||typeof x!=='object'||x.id==null)return false;}}return true}
 function cacheSaveData(){if(mode!=='admin'||!token||!validData(data))return;try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),data:data}))}catch(e){storageFailToast()}}
@@ -628,22 +663,51 @@ function applyOpToData(d,op){if(!d||!d[op.collection])return;
  else{var i=d[op.collection].findIndex(function(x){return x.id===op.item.id});var copy=JSON.parse(JSON.stringify(op.item));if(i>=0)d[op.collection][i]=copy;else d[op.collection].push(copy);}}
 function queueSync(op){
  /* 同一筆只留最新，但合併保留每筆 log，不因去重遺失紀錄 */
- var logs=[];var ops=pendingOps().filter(function(x){var same=x.collection===op.collection&&((x.item&&op.item&&x.item.id===op.item.id)||(x.id&&x.id===(op.id||(op.item&&op.item.id))));if(same&&x.log)logs.push(x.log);return !same;});
+ var logs=[];var ops=pendingOps().filter(function(x){var same=x.collection===op.collection&&((x.item&&op.item&&x.item.id===op.item.id)||(x.id&&x.id===(op.id||(op.item&&op.item.id))));if(same&&x.log&&!_inflightQids[x._qid])logs.push(x.log);return !same;});
  if(op.log)logs.push(op.log);if(logs.length)op.log=logs.filter(function(v,i){return logs.indexOf(v)===i}).join('；');
- ops.push(op);setPendingOps(ops);cacheSaveData();flushSync();}
+ ops.push(op);setPendingOps(ops);cacheSaveData();
+ clearTimeout(_flushTimer);_flushTimer=setTimeout(function(){flushSync()},250);}
+function applySyncResults(results){
+ if(!results||!data)return;
+ var pending=pendingOps(),changed=false;
+ results.forEach(function(r){
+   if(r._v==null)return;
+   var arr=data[r.collection]||[],it=arr.find(function(x){return x.id===r.id});
+   if(it)it._v=r._v;
+   pending.forEach(function(op){if(op.collection===r.collection&&op.item&&op.item.id===r.id){op.baseV=r._v;changed=true;}});
+ });
+ if(changed)setPendingOps(pending);
+}
 function flushSync(manual){
+ clearTimeout(_flushTimer);
  if(manual)_syncBlocked=false;
  if(_syncing||!token||_syncBlocked)return Promise.resolve();
  var ops=pendingOps();if(!ops.length){updateSyncPill();return Promise.resolve();}
  _syncing=true;updateSyncPill();
- var op=ops[0];
- return rawApi(op).then(function(r){
-  _syncing=false;
-  if(r&&r.ok){var rest=pendingOps().filter(function(x){return x._qid!==op._qid});setPendingOps(rest);cacheSaveData();return flushSync();}
-  var err=String((r&&r.error)||'');
-  if(/需要密碼|只有|權限|資料錯誤|未知動作|登入|解鎖/.test(err)){_syncBlocked=true;updateSyncPill();toast('同步被拒（'+err+'），佇列已保留，請重新登入後再同步');return r;}
-  updateSyncPill();if(manual)toast('同步失敗，資料已存緩存，稍後自動重試');scheduleSyncRetry();return r;
- }).catch(function(){_syncing=false;updateSyncPill();if(manual)toast('離線中，資料已存緩存，上線自動同步');scheduleSyncRetry();});
+ ops.forEach(function(op){_inflightQids[op._qid]=1});
+ function done(){ops.forEach(function(op){delete _inflightQids[op._qid]});_syncing=false;}
+ function finishOk(r){
+   done();
+   var sent={};ops.forEach(function(op){sent[op._qid]=1});
+   setPendingOps(pendingOps().filter(function(x){return !sent[x._qid]}));
+   applySyncResults(r&&r.results);cacheSaveData();updateSyncPill();
+   if(pendingOps().length)return flushSync();
+ }
+ function finishErr(r){
+   done();
+   var err=String((r&&r.error)||'');
+   if(/需要密碼|只有|權限|資料錯誤|登入|解鎖|已被其他|重複單|狀態不允許|金額錯誤|不能/.test(err)){_syncBlocked=true;updateSyncPill();toast('同步被拒（'+err+'），佇列已保留，請重新整理確認後再同步');return r;}
+   updateSyncPill();if(manual)toast('同步失敗，資料已存緩存，稍後自動重試');scheduleSyncRetry();return r;
+ }
+ return rawApi({action:'batch',ops:ops}).then(function(r){
+  if(r&&r.ok)return finishOk(r);
+  if(r&&/未知動作/.test(String(r.error||''))){
+   var chain=Promise.resolve(),allResults=[],failed=null;
+   ops.forEach(function(op){chain=chain.then(function(){if(failed)return;return rawApi(op).then(function(rr){if(rr&&rr.ok){if(rr.results)allResults=allResults.concat(rr.results);}else failed=rr;});});});
+   return chain.then(function(){return failed?finishErr(failed):finishOk({ok:true,results:allResults});});
+  }
+  return finishErr(r);
+ }).catch(function(){done();updateSyncPill();if(manual)toast('離線中，資料已存緩存，上線自動同步');scheduleSyncRetry();});
 }
 function scheduleSyncRetry(){clearTimeout(_syncTimer);_syncTimer=setTimeout(function(){flushSync()},15000);}
 window.addEventListener('online',function(){if(token){flushSync();load();}});
@@ -654,7 +718,10 @@ function api(body){
  }
  if(body.action==='save'||body.action==='remove'){
   /* 先存緩存立刻成功顯示，不等伺服器、不鎖按鈕 */
-  var op=JSON.parse(JSON.stringify(body));delete op.token;delete op.pin;op._qid=Date.now()+'-'+Math.random();applyOpToData(data,op);queueSync(op);
+  var op=JSON.parse(JSON.stringify(body));delete op.token;delete op.pin;op._qid=Date.now()+'-'+Math.random();
+  if(op.item&&op.item._v!=null)op.baseV=op.item._v;
+  if(op.action==='remove'&&data&&data[op.collection]){var cur=data[op.collection].find(function(x){return x.id===op.id});if(cur&&cur._v!=null)op.baseV=cur._v;}
+  applyOpToData(data,op);queueSync(op);
   return Promise.resolve({ok:true,queued:true});
  }
  return rawApi(body);
@@ -700,8 +767,8 @@ function load(){
  if(!data&&role==='admin'){var cached=cacheLoadData();if(cached){data=cached;mode='admin';render();if(currentRoom)renderRoom();updateSyncPill();}}
  return rawApi({action:'getState'}).then(function(r){
   if(seq!==_loadSeq)return; /* 舊回應不覆蓋新資料 */
-  if(!r.ok){if(data)toast('更新失敗，先看緩存資料');else $('main').textContent='載入失敗：'+r.error;return;}
-  if(r.role!=='admin'){ /* 以後端 r.role 為準：token 過期登出，保留待同步佇列不清 */
+  if(!r.ok&&!r.expired){if(data)toast('更新失敗，先看緩存資料');else $('main').textContent='載入失敗：'+r.error;return;}
+  if(r.expired||r.role!=='admin'){ /* 以後端 r.role 為準：token 過期登出，保留待同步佇列不清 */
    var keep=pendingOps();lock(true);setPendingOps(keep);toast('登入已過期，請重新登入'+(keep.length?'（待同步 '+keep.length+' 筆已保留）':''));return;}
   if(!validData(r.data)){toast('伺服器資料格式異常，未覆蓋目前資料');return;}
   role=r.role;sessionStorage.setItem('ktvRole',role);
@@ -739,7 +806,7 @@ function render(){
    return '<button class="'+(adminTab===t[0]?'on':'')+'" onclick="adminTab=\''+t[0]+'\';render()">'+t[1]+'</button>'}).join('');
  }
  setHtml($('subnav'),sub);
- $('hintbar').textContent=mode==='admin'?'會計：包廂、報表、後台、改密碼（Alt+1～4切換，/搜尋後台單據）':'';
+ $('hintbar').textContent=mode==='admin'?'會計：Alt+1～4切換，/搜尋單據；包廂內 Alt+Enter現金結帳、Alt+H掛單、Alt+S消帳、Esc返回':'';
  if(mode!=='admin'){
   setHtml($('main'),'<div class="card logincard"><h2>會計登入</h2><p class="muted">輸入會計密碼後查看包廂與報表</p><button class="primary" onclick="pinPad(\'admin\')">輸入密碼登入</button></div>');
   if(!window._pinShown){window._pinShown=true;pinPad('admin');}
@@ -761,17 +828,24 @@ function renderRooms(){
   setHtml($('main'),h);return;
  }
  var list=data.rooms.slice().sort(function(a,b){return a.num-b.num});
- var html='<div class="rooms">'+list.map(function(r){
+ var openOrders=data.orders.filter(function(x){return x.status==='open'});
+ var unsettled=data.orders.filter(isUnsettled),hs=holdSummary();
+ var strip='<div class="acctstrip"><span class="stat">使用中 <b>'+openOrders.length+'</b> 間 · 進行中 <b>'+money2(openOrders.reduce(function(a,o){return a+totals(o).cash},0))+'</b></span>'
+  +(unsettled.length?'<button onclick="adminTab=\'orders\';orderStatus=\'unsettled\';orderRange=\'all\';orderLimit=50;render()">未消帳 '+unsettled.length+' 筆 · '+money2(unsettled.reduce(function(a,o){return a+totals(o).cash},0))+'</button>':'<span class="stat">未消帳 <b>0</b> 筆</span>')
+  +(hs.total?'<button class="'+(hs.overdue?'overdue':hs.soon?'warn':'')+'" onclick="adminTab=\'orders\';orderStatus=\'hold\';orderRange=\'all\';orderLimit=50;render()">掛單 '+hs.total+' 筆'+(hs.overdue?' · 逾期 '+hs.overdue:hs.soon?' · 快到期 '+hs.soon:'')+'</button>':'')
+  +'<button onclick="adminTab=\'report\';render()">日帳對帳</button></div>';
+ var html=strip+'<div class="rooms">'+list.map(function(r){
   var o=activeOrder(r.id),st=roomStatus(r);
   var holdOrder=o&&o.hold?o:data.orders.find(function(x){return (x.roomId===r.id||x.roomNum===r.num)&&x.hold});
   var dupN=data.orders.filter(function(x){return x.roomNum===r.num&&x.status==='open'}).length;
   var elapsed=o?Math.max(0,Math.floor((Date.now()-o.openedAt)/60000)):0;
-  var meta=o?('開單 '+notation(o.openedAt)+' · 已開 '+(elapsed>=60?Math.floor(elapsed/60)+'小時'+(elapsed%60)+'分':elapsed+'分')+' · 公關 '+o.segments.filter(function(x){return !x.end}).length+' 位在包廂'+(dupN>1?' · ⚠重複單'+dupN+'張':'')):(holdOrder?'掛單待回':'');
+  var inN=o?o.segments.filter(function(x){return !x.end}).length:0;
+  var meta=o?('開單 '+notation(o.openedAt)+' · 已開 '+(elapsed>=60?Math.floor(elapsed/60)+'小時'+(elapsed%60)+'分':elapsed+'分')+'<br><span class="inroom">公關 '+inN+' 位在包廂</span>'+(dupN>1?' · ⚠重複單'+dupN+'張':'')):(holdOrder?'掛單待回':'');
   var hold=holdOrder?holdInfo(holdOrder):null;
   var holdHtml=hold?'<span class="holdmark '+(hold.level==='overdue'?'overdue':'')+'">掛單中 · '+(hold.remain<0?'逾期 '+(-hold.remain)+' 天':hold.remain===0?'今天要回':'剩 '+hold.remain+' 天')+'</span>':'';
-  return '<button class="room stcard-'+st+'" onclick="openRoom(\''+r.id+'\')"><div class="mgr">'+esc(o?o.managerName:(holdOrder?holdOrder.managerName:''))+'</div>'+
+  return '<button class="room stcard-'+st+'" onclick="openRoom(\''+r.id+'\')"><div class="mgr">'+esc((o||holdOrder)?'幹部 '+(o?o.managerName:holdOrder.managerName):'')+'</div>'+
    '<div class="numrow"><span class="num">'+r.num+'</span><span class="st st-'+st+'">'+st+'</span></div>'+
-   (o?'<div class="amtline">進行中 '+money2(totals(o).cash)+'</div>':'')+
+   (o?'<div class="amtline"><small>進行中應收</small>'+money2(totals(o).cash)+'</div>':holdOrder?'<div class="amtline"><small>掛單應收</small>'+money2(totals(holdOrder).cash)+'</div>':'')+
    '<div class="meta">'+meta+holdHtml+'</div></button>';
  }).join('')+'</div>';
  setHtml($('main'),html);
@@ -982,6 +1056,12 @@ function renderRoom(keepScroll){
   '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div></div>';
  html+='<div class="roomtabs'+(op?'':' cadre')+'">'+tabs.map(function(t){
    return '<button class="'+(roomTab===t[0]?'on':'')+'" onclick="setRoomTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div></div>';
+ if(o&&op){var qt=totals(o);html+='<div class="quickbar"><div class="qamt"><small>'+r.num+' 應收 · 幹部 '+esc(o.managerName||'')+'</small><b>'+money2(qt.cash)+'</b></div>'
+  +'<button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳</button>'
+  +'<button data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡 '+money2(qt.card)+'</button>'
+  +'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">'+(o.hold?'改掛單':'掛單')+'</button>'
+  +(canSettle(o)?'<button class="settlebtn" onclick="settleOrder(\''+o.id+'\')">消帳</button>':'')
+  +'</div>';}
  function nextBtn(tab,label){return '<div class="tabnext"><button class="primary" onclick="setRoomTab(\''+tab+'\')">'+label+' →</button></div>'}
  if(!o){
   if(roomTab==='manager'&&op){
@@ -1776,10 +1856,10 @@ function renderAdmin(){
    var t=totals(o);
    var hi=holdInfo(o);return '<div class="orderrow'+(hi&&hi.level!=='ok'?' hold-'+hi.level:'')+'"><span>'+esc(o.id.slice(-6))+'</span><b>'+o.roomNum+'</b><span>'+esc(o.managerName)+'</span><span>'+fmtTwDate(o.bizDate)+'</span>'+
    '<span>'+(o.openedAt?fmtTwTime(o.openedAt).slice(5,16):'')+'</span><span>'+orderStatusText(o.status)+holdBadgeHtml(o)+settleBadgeHtml(o)+(isUnsettled(o)?'<span class="holdbadge warn">未消帳</span>':'')+'</span><span class="amt">應收 '+money2(t.cash)+(o.payment?'<small>'+o.payment.method+'實收 '+(recvOf(o)==null?'缺失':money2(recvOf(o)))+'</small>':'<small>'+(o.status==='cancelled'?'已取消不計實收':'未結帳')+'</small>')+'</span>'+
-   '<span class="ops"><button onclick="window._billOrderId=\''+o.id+'\';showBill(\'bill\')">結帳單</button>'+
-   '<button onclick="window._billOrderId=\''+o.id+'\';showBill(\'cadre\')">幹部單</button>'+
+   '<span class="ops">'+(canSettle(o)?'<button class="settlebtn" onclick="settleOrder(\''+o.id+'\')">消帳</button>':'')+(o.hold&&!isSettled(o)?'<button class="returnbtn" onclick="returnHeldOrder(\''+o.id+'\')">回單處理</button>':'')+'<button onclick="window._billOrderId=\''+o.id+'\';showBill(\'bill\')">結帳單</button>'+
    '<button onclick="window._billOrderId=\''+o.id+'\';showBill(\'backend\')">後台單</button>'+
-   ''+(canSettle(o)?'<button class="settlebtn" onclick="settleOrder(\''+o.id+'\')">消帳</button>':'')+(isSettled(o)?'<button onclick="cancelSettleOrder(\''+o.id+'\')">取消消帳</button>':'')+(o.hold&&!isSettled(o)?'<button class="returnbtn" onclick="returnHeldOrder(\''+o.id+'\')">回單處理</button><button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">改掛單</button>':o.status==='open'&&!isSettled(o)?'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">掛單</button>':'')+(o.status==='open'?'<button class="danger" onclick="cancelOrderById(\''+o.id+'\')">取消單</button>':'')+(o.status==='cancelled'?'<button onclick="restoreOrder(\''+o.id+'\')">恢復此單</button>':'')+'</span></div>'}).join('')||'<div class="emptybox">'+((orderSearch||orderStatus!=='全部'||orderRange!=='all')?'搜尋無結果，請換關鍵字、日期範圍或清除篩選':'尚無單據')+'</div>';
+   '<button onclick="window._billOrderId=\''+o.id+'\';showBill(\'cadre\')">幹部單</button>'+
+   ''+(isSettled(o)?'<button onclick="cancelSettleOrder(\''+o.id+'\')">取消消帳</button>':'')+(o.hold&&!isSettled(o)?'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">改掛單</button>':o.status==='open'&&!isSettled(o)?'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">掛單</button>':'')+(o.status==='open'?'<button class="danger" onclick="cancelOrderById(\''+o.id+'\')">取消單</button>':'')+(o.status==='cancelled'?'<button onclick="restoreOrder(\''+o.id+'\')">恢復此單</button>':'')+'</span></div>'}).join('')||'<div class="emptybox">'+((orderSearch||orderStatus!=='全部'||orderRange!=='all')?'搜尋無結果，請換關鍵字、日期範圍或清除篩選':'尚無單據')+'</div>';
   html+=(list.length>orderLimit?'<button class="primary" onclick="orderLimit+=50;render()">載入更多（已顯示 '+Math.min(orderLimit,list.length)+'／'+list.length+'）</button>':'')+'</div>';
  }
  if(adminTab==='staff'||adminTab==='managers'||adminTab==='agencies'||adminTab==='products')html+=crudHtml(adminTab);
@@ -2016,6 +2096,7 @@ function delRecord(col,id){var x=data[col].find(function(i){return i.id===id});
 document.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===229)return;if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('editable')){e.preventDefault();e.target.click();return;}var t=e.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT');
  if(e.altKey&&!modalKeyHandler&&!typing&&mode==='admin'&&['1','2','3','4'].indexOf(e.key)>=0){e.preventDefault();switchSection(['rooms','report','backend','pin'][Number(e.key)-1]);return;}
  if(e.key==='/'&&!typing&&!modalKeyHandler&&mode==='admin'){e.preventDefault();adminTab='orders';render();var el=$('orderSearch');if(el)el.focus();}
+ if(e.altKey&&!typing&&!modalKeyHandler&&mode==='admin'&&currentRoom){var co=curOrder();if(co){if(e.key==='Enter'){e.preventDefault();checkout('現金');return;}if(e.key.toLowerCase()==='h'){e.preventDefault();holdOrder(co.id);return;}if(e.key.toLowerCase()==='s'&&canSettle(co)){e.preventDefault();settleOrder(co.id);return;}}}
 });
 load();
 setInterval(function(){if(!token||document.hidden||$('modal').innerHTML||_saveBusy>0)return;var ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;load();},30000);
