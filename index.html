@@ -1500,7 +1500,8 @@ function renderRoom(keepScroll){
   '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div></div>';
  html+='<div class="roomtabs'+(op?'':' cadre')+'">'+tabs.map(function(t){
    return '<button class="'+(roomTab===t[0]?'on':'')+'" onclick="setRoomTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div></div>';
- if(o&&op){var qt=totals(o);html+='<div class="quickbar"><div class="qamt"><small>'+r.num+' 應收 · 幹部 '+esc(o.managerName||'')+'</small><b>'+money2(qt.cash)+'</b></div>'
+ /* 結帳區塊只放總覽（結帳單分頁另有結帳列）；幹部/公關/菜品操作分頁不佔版面，公關頁一屏多放名字 */
+ if(o&&op&&roomTab==='overview'){var qt=totals(o);html+='<div class="quickbar"><div class="qamt"><small>'+r.num+' 應收 · 幹部 '+esc(o.managerName||'')+'</small><b>'+money2(qt.cash)+'</b></div>'
   +'<button class="primary" data-busy="結帳中…" onclick="checkout(\'現金\')">現金結帳</button>'
   +'<button data-busy="結帳中…" onclick="checkout(\'刷卡\')">刷卡 '+money2(qt.card)+'</button>'
   +'<button class="holdbtn" onclick="holdOrder(\''+o.id+'\')">'+(o.hold?'改掛單':'掛單')+'</button>'
