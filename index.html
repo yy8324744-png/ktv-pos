@@ -1507,6 +1507,78 @@ button.dish .price{font-size:11px!important}
 .staffcard .codepill{order:2!important;flex:none!important}
 .staffcard .sc-head .pill{order:3!important;flex:none!important;font-size:10px!important;padding:1px 6px!important;line-height:1.3!important}
 @media(max-width:699px){.staffcard .sc-head .pill{font-size:9px!important;padding:1px 5px!important}}
+
+/* ===== 結帳單欄位對齊分開（2026-12-25 平板截圖）：小費100011000 數字黏一起 =====
+   病因：表格 auto 版面＋td 內距只剩 1px/3px，單價/數/金額三欄擠成一串。
+   修法：固定欄寬（品名38/單價22/數12/金額28）、數字右對齊等寬數字、欄間留白、字縮小比例；
+   公關段同理固定欄寬。畫面/列印/PDF 共用同一份 receiptHtml，一起生效。 */
+.receipt{font-size:clamp(12px,calc(11px + .3vw),14px)!important}
+.receipt h2{font-size:clamp(18px,calc(16px + .6vw),22px)!important}
+.receipt table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:1em!important}
+.receipt td,.receipt th{padding:2px 8px!important;line-height:1.35!important;vertical-align:top!important}
+.receipt th{font-weight:700!important;border-bottom:1.5px solid #111!important}
+.receipt td.r,.receipt th.r{text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
+.receipt .billitems .cname{width:38%}.receipt .billitems .cprice{width:22%}
+.receipt .billitems .cqty{width:12%}.receipt .billitems .camt{width:28%}
+.receipt .billitems td:first-child,.receipt .billitems th:first-child{padding-left:2px!important;overflow-wrap:anywhere}
+.receipt .billitems td:last-child,.receipt .billitems th:last-child{padding-right:2px!important}
+.receipt .billsegs .sname{width:24%}.receipt .billsegs .stype{width:15%}
+.receipt .billsegs .stime{width:29%}.receipt .billsegs .sseg{width:13%}.receipt .billsegs .samt{width:19%}
+.receipt .billsegs td:first-child{padding-left:2px!important;overflow-wrap:anywhere}
+.receipt .billsegs td:last-child{padding-right:2px!important}
+.receipt td.segcell{padding:4px 8px!important;min-width:0!important}
+@media(max-width:699px){.receipt td,.receipt th{padding:2px 5px!important}}
+@media print{.receipt{font-size:12px!important}.receipt td,.receipt th{padding:1px 6px!important}
+ .receipt td.segcell{padding:1px 6px!important}}
+
+/* ===== 幹部在場/不在場（2026-12-25）：包廂內幹部旁點切換，包廂牆同步顯示 ===== */
+.mgrpresent{display:inline-flex!important;align-items:center;gap:4px;flex:none;white-space:nowrap;
+ min-height:36px!important;height:36px;padding:2px 10px!important;border-radius:999px;
+ font-size:12px!important;font-weight:800;line-height:1.3;touch-action:manipulation;cursor:pointer}
+.mgrpresent.on{background:#e6f4ea!important;border:1.5px solid #147a52!important;color:#147a52!important}
+.mgrpresent.off{background:#fdecec!important;border:1.5px solid #c92a42!important;color:#c92a42!important}
+.mgrpresentbadge{display:inline-block;vertical-align:1px;margin-left:5px;padding:0 6px;border-radius:999px;
+ font-size:.78em;font-weight:800;line-height:1.5;white-space:nowrap}
+.mgrpresentbadge.on{background:#e6f4ea;border:1px solid #147a52;color:#147a52}
+.mgrpresentbadge.off{background:#fdecec;border:1px solid #c92a42;color:#c92a42}
+@media(max-width:699px){.mgrpresent{min-height:32px!important;height:32px;padding:2px 8px!important;font-size:10px!important}}
+/* ===== 今日進帳金額（2026-12-25）：幹部旁小字＋報表，現金/刷卡分開 ===== */
+.todayincome{display:inline-flex;align-items:center;flex:none;white-space:nowrap;font-size:11px;font-weight:700;color:#334155;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:2px 8px;line-height:1.5}
+.todayincomebox{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px}
+.todayincomebox b{font-size:18px}
+@media(max-width:699px){.todayincome{font-size:10px;padding:1px 6px}}
+/* ===== 今日簽單金額（2026-12-25）：幹部旁邊顯示，手機寬度不夠就換行不切字 ===== */
+.roomtitlerow{flex-wrap:wrap!important}
+.mgrsigned{display:inline-flex!important;align-items:center;flex:none;white-space:nowrap;
+ min-height:32px;padding:2px 9px;border-radius:999px;background:#eef3fb;border:1.5px solid #9db8dd;
+ color:#245a9c;font-size:11px!important;font-weight:800;line-height:1.3}
+@media(max-width:699px){.mgrsigned{min-height:28px;padding:1px 7px;font-size:10px!important}}
+
+/* ===== 節數鈕橫排＋今日三格（2026-12-25 平板截圖）：節數鈕變直排鬼樣 =====
+   病因：.staffcard button{width:100%} 把 segadj 三顆鈕各撐全寬，flex 擠壓下
+   中間鈕只剩一字寬，文字逐字直排、整列被撐成一條長柱。
+   修法：segadj 強制橫排不換行，-/+ 固定寬、節數鈕吃剩餘寬，文字 nowrap 一行。 */
+/* 已進包廂格跨2欄，節數列才有寬度一行排完 */
+.staffcard.segrow{grid-column:span 2!important;min-width:0!important}
+.segadj{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:stretch!important;gap:4px!important;width:100%!important;margin:4px 0!important}
+.segadj button{width:auto!important;min-width:0!important;min-height:44px!important;height:44px!important;
+ padding:2px 4px!important;line-height:1.2!important;white-space:nowrap!important;touch-action:manipulation}
+.segadj>button:first-child,.segadj>button:last-child{flex:0 0 38px!important;width:38px!important;
+ font-size:20px!important;font-weight:800!important}
+.segadj-val{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;
+ text-overflow:ellipsis!important;font-size:13px!important;font-weight:800!important;
+ background:var(--blue-soft)!important;border:2px solid var(--blue)!important;color:var(--blue-d)!important}
+@media(max-width:699px){.segadj>button:first-child,.segadj>button:last-child{flex-basis:34px!important;width:34px!important}
+ .segadj-val{font-size:12px!important}}
+/* 今日簽單/進帳/回帳：報表最上方三格，包廂內不塞 */
+.today3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.todaybox{display:flex;flex-direction:column;gap:2px;background:#f8fafc;border:1px solid #cbd5e1;
+ border-radius:10px;padding:8px 12px;min-width:0}
+.todaybox .tl{font-size:12px;font-weight:800;color:#475569}
+.todaybox b{font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.todaybox .ts{font-size:11px;color:#64748b;line-height:1.35}
+@media(max-width:699px){.today3{gap:5px}.todaybox{padding:6px 8px}.todaybox b{font-size:16px}.todaybox .ts{font-size:10px}}
 </style></head><body class="locked">
 <header>
  <div class="clockrow"><div class="clock" id="clock">--:--</div><div class="biz" id="biz"></div><span id="appVer" title="目前版本"></span><div class="grow"></div><span class="pill" id="authPill" style="display:none"></span><span class="pill" id="syncPill" onclick="syncPillClick()" title="點一下立即同步／處理被拒事件" style="cursor:pointer">已同步</span><span class="pill" id="lastUpd"></span><div class="mainnav" id="mainnav"></div><button id="logoutBtn" onclick="lock()">登出</button></div>
@@ -1518,8 +1590,8 @@ button.dish .price{font-size:11px!important}
 <div id="updateBanner" role="alert"><span id="updateText">有新版</span><button id="updateBtn" onclick="applyUpdate()">點我更新</button><button class="ubx" onclick="dismissUpdate()" aria-label="稍後再說">✕</button></div>
 <div id="overlay"></div><div id="modal"></div><div id="printArea"></div><div id="toast"></div><div id="radioBanner" aria-live="polite"></div><div id="busyBar" role="status" aria-live="polite"></div>
 <script>
-var APP_VERSION='20261225-0430'; /* 改版只改這行：日期-時間，越大越新 */
-var APK_VERSION_CODE=3; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
+var APP_VERSION='20261225-0520'; /* 改版只改這行：日期-時間，越大越新 */
+var APK_VERSION_CODE=4; /* 原生APK版號：改原生功能（藍牙/震動/更新器）才+1，網頁版檢查到比已裝的大就一鍵下載安裝 */
 var API_URL='https://script.google.com/macros/s/AKfycbwbK0AXGhLrxisoDMwslIB9M-kfhD8FBoidbrev5hXLZJvHDrcYKto1FgAveO70Fzxx/exec';
 var MOCK=new URLSearchParams(location.search).has('mock');
 var data=null,mode='locked',readonlyMode='locked',token=sessionStorage.getItem('ktvToken')||'',role=sessionStorage.getItem('ktvRole')||'';
@@ -1886,15 +1958,19 @@ var _statusBusy=false;
 function toast(msg){var t=$('toast');_statusBusy=false;t.textContent=msg;t.className='show';
  clearTimeout(window._toastT);window._toastT=setTimeout(function(){t.className=''},2500);
  if(/不能|失敗|錯誤|請先|請填|不可|⚠|警告|被拒|中斷|只有會計|已結帳單|未設定|尚未/.test(String(msg)))haptic('warn');}
-/* 震動回饋（Android Chrome；不支援裝置自動忽略）：一般輕震15ms、重要操作40ms、錯誤警告震兩下 */
+/* 震動回饋：APK走原生橋接連震動馬達（WebView的navigator.vibrate常被擋）；網頁版才用navigator.vibrate。一般輕震15ms、重要操作40ms、錯誤警告震兩下 */
 var _lastVib=0;
 function haptic(kind){
  try{
-  if(!navigator.vibrate)return;
   var now=Date.now();if(now-_lastVib<90)return; /* 防連點震動疊加 */
   _lastVib=now;
-  if(kind==='warn')navigator.vibrate([30,60,30]);
-  else if(kind==='strong')navigator.vibrate(40);
+  var k=(kind==='warn'||kind==='strong')?kind:'light';
+  if(window.AndroidPrinter&&AndroidPrinter.vibrate){
+   try{if(AndroidPrinter.vibrate(k))return;}catch(e){}
+  }
+  if(!navigator.vibrate)return;
+  if(k==='warn')navigator.vibrate([30,60,30]);
+  else if(k==='strong')navigator.vibrate(40);
   else navigator.vibrate(15);
  }catch(e){}
 }
@@ -2027,6 +2103,41 @@ function load(auto){
 }
 function canOperate(){return mode==='admin'}
 function activeOrder(roomId){return data.orders.find(function(o){return o.roomId===roomId&&o.status==='open'})}
+function mgrPresent(o){return !o||o.managerPresent!==false} /* 舊單沒這欄預設在場；開包廂寫 true，點切換改 false/true */
+function mgrPresentBadge(o){var on=mgrPresent(o);return '<span class="mgrpresentbadge '+(on?'on':'off')+'">'+(on?'● 在場':'○ 不在場')+'</span>'}
+function mgrPresentBtn(o){var on=mgrPresent(o);return '<button type="button" class="mgrpresent '+(on?'on':'off')+'" aria-pressed="'+on+'" title="點切換幹部在場狀態" onclick="toggleManagerPresent()">'+(on?'● 在場':'○ 不在場')+'</button>'}
+/* 今日簽單：計入今日營業日（Asia/Taipei 07:00切日，acctDate與報表/日帳條一致）的已結帳/已消帳單，
+   金額＝結帳單現金合計 totals().cash（刷卡加收不算簽單、進行中/取消不算）。 */
+function signedKey(o){return o&&o.managerId?('id:'+o.managerId):('name:'+((o&&o.managerName)||'（未填幹部）'))}
+function todaySignedSummary(now){
+ var date=bizDate(now||Date.now()),byKey={},list=[],total=0,count=0;
+ ((data&&data.orders)||[]).forEach(function(o){
+  if(!(o.status==='checked'||isSettled(o))||acctDate(o)!==date)return;
+  var amt=totals(o).cash,k=signedKey(o);
+  if(!byKey[k]){byKey[k]={key:k,name:o.managerName||'（未填幹部）',group:orderMgrGroup(o),n:0,sum:0};list.push(byKey[k]);}
+  byKey[k].n++;byKey[k].sum+=amt;total+=amt;count++;
+ });
+ list.sort(function(a,b){return b.sum-a.sum||b.n-a.n});
+ return{date:date,total:total,count:count,list:list,byKey:byKey};
+}
+function mgrSignedBadge(o){
+ if(!canOperate()||!o||!o.managerName)return '';
+ var s=todaySignedSummary(),m=s.byKey[signedKey(o)]||{n:0,sum:0};
+ return '<span class="mgrsigned" title="今日營業日 '+fmtTwDate(s.date)+'（07:00切日）已結帳單合計，進行中不算">今日簽單 '+money2(m.sum)+'（'+m.n+'張）</span>';
+}
+function todayIncome(order){var today=bizDate(Date.now()),r={total:0,cash:0,card:0,other:0,n:0,missing:0,today:today};
+ (data&&data.orders||[]).forEach(function(o){if(!(o.status==='checked'||isSettled(o)))return;if(acctDate(o)!==today)return;
+  if(order){var same=(order.managerId&&o.managerId)?o.managerId===order.managerId:(o.managerName||'')===(order.managerName||'');if(!same)return;}
+  var recv=recvOf(o);r.n++;if(recv==null){r.missing++;return;}r.total+=recv;
+  var m=o.payment&&o.payment.method;if(m==='刷卡')r.card+=recv;else if(m==='現金')r.cash+=recv;else r.other+=recv;});
+ return r} /* 今日進帳：已結帳/已消帳實收，依入帳營業日07:00切；order有給=該幹部，沒給=全店 */
+function todayIncomeBadge(o){if(!_fullReady)return '<span class="todayincome">今日進帳載入中…</span>';var r=todayIncome(o);
+ return '<span class="todayincome">今日進帳 '+money2(r.total)+'（現金 '+money2(r.cash)+'・刷卡 '+money2(r.card)+(r.other?'・其他 '+money2(r.other):'')+'）</span>'}
+function toggleManagerPresent(){if(!canOperate()){toast('只有會計能切換幹部在場狀態');return;}var o=curOrder();if(!o||!o.managerName){toast('這間還沒選幹部');return;}
+ var now=Date.now(),next=!mgrPresent(o);o.managerPresent=next;o.managerPresentAt=now;
+ o.edits=o.edits||[];o.edits.push(fmtTwTime(now)+' 幹部 '+o.managerName+' '+(next?'在場':'不在場'));
+ saveOrder(o,'幹部'+(next?'在場':'不在場')+' '+o.roomNum+' '+o.managerName);
+ toast(o.roomNum+' 幹部 '+o.managerName+'：'+(next?'在場':'不在場'));}
 function roomStatus(r){var o=activeOrder(r.id);if(r.manual)return r.status;return o?'使用中':'空包廂'}
 function currentSection(){return 'admin'}
 function switchSection(v){
@@ -2200,7 +2311,7 @@ function renderRooms(){
   var meta=o?((dupN>1?'<span class="dupwarn">⚠重複單'+dupN+'張</span>':'')+'<span class="prnames inroom">公關 '+inN+' 位'+(prNames?'：'+esc(prNames):'')+'</span>'):'';
   var hold=holdOrder?holdInfo(holdOrder):null;
   var holdHtml=hold?'<span class="holdmark '+(hold.level==='overdue'?'overdue':'')+'">掛單中 · '+(hold.remain<0?'逾期 '+(-hold.remain)+' 天':hold.remain===0?'今天要回':'剩 '+hold.remain+' 天')+'</span>':'';
-  return '<button class="room stcard-'+st+'" onclick="openRoom(\''+r.id+'\')"><div class="mgr">'+((o||holdOrder)?'幹部 '+esc(o?o.managerName:holdOrder.managerName)+' <small>'+esc(orderMgrGroup(o||holdOrder))+'</small>':'')+'</div>'+
+  return '<button class="room stcard-'+st+'" onclick="openRoom(\''+r.id+'\')"><div class="mgr">'+((o||holdOrder)?'幹部 '+esc(o?o.managerName:holdOrder.managerName)+mgrPresentBadge(o||holdOrder)+' <small>'+esc(orderMgrGroup(o||holdOrder))+'</small>':'')+'</div>'+
    '<div class="numrow"><span class="num">'+r.num+'</span><span class="st st-'+st+'">'+st+'</span></div>'+
 
    '<div class="meta">'+meta+holdHtml+'</div></button>';
@@ -2389,7 +2500,7 @@ function renderRoom(keepScroll){
  if(!tabs.some(function(t){return t[0]===roomTab}))roomTab=op?'staff':'bill';
  var html='<div class="overlay"><div class="roomhead">';
  html+='<div class="row roomtitlerow"><button class="backbtn" onclick="closeRoom()">← 返回</button><div class="big">'+r.num+' 包廂</div>'+
-  (o?'<div class="pill">幹部 '+esc(o.managerName)+'</div>':'')+
+  (o?'<div class="pill">幹部 '+esc(o.managerName)+'</div>'+(op?mgrPresentBtn(o):mgrPresentBadge(o))+mgrSignedBadge(o):'')+
   '<div class="st st-'+roomStatus(r)+' big">'+roomStatus(r)+'</div></div>';
  html+='<div class="roomtabs'+(op?'':' cadre')+'">'+tabs.map(function(t){
    return '<button class="'+(roomTab===t[0]?'on':'')+'" onclick="setRoomTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div></div>';
@@ -2421,7 +2532,7 @@ function renderRoom(keepScroll){
    html+='<div class="card"><h3>已進包廂</h3><div class="staffgrid">'+o.segments.map(function(s){
     return '<div class="staffcard segrow'+(s.end?' seg-done':'')+'"><div class="sc-head">'+(s.code?'<span class="codepill">'+esc(s.code)+'</span>':'')+'<span class="sc-name">'+esc(segDisp(s))+'</span><span class="pill">'+s.type+'</span>'+(s.end?'<span class="pill">已出場</span>':'')+'</div>'+
      '<span class="segtime editable" role="button" aria-label="點按改節數" onclick="editSegRoom(\''+s.id+'\')">'+segText(s,now)+segWarnHtml(s,now)+'</span>'+
-     '<div class="segadj"><button aria-label="節數減一" onclick="adjustSeg(\''+s.id+'\',-1)">−</button><button class="segadj-val" onclick="editSegRoom(\''+s.id+'\')">'+segCountOf(s,now)+' 節・代支 '+money2(segAmountOf(s,now))+(s.manualSeg!=null?'（手改）':'')+' 點改</button><button aria-label="節數加一" onclick="adjustSeg(\''+s.id+'\',1)">＋</button></div>'+
+     '<div class="segadj"><button aria-label="節數減一" onclick="adjustSeg(\''+s.id+'\',-1)">−</button><button class="segadj-val" onclick="editSegRoom(\''+s.id+'\')">'+segCountOf(s,now)+'節・代支'+money2(segAmountOf(s,now))+(s.manualSeg!=null?'（手改）':'')+'</button><button aria-label="節數加一" onclick="adjustSeg(\''+s.id+'\',1)">＋</button></div>'+
     (!s.end?'<div class="row" style="gap:4px"><button class="grow" onclick="endSegment(\''+s.id+'\')">出包廂</button><button class="danger grow" onclick="forceEndSegment(\''+s.id+'\')">強制結束</button></div>':'')+'</div>'}).join('')+'</div></div>';
   }
   html+=nextBtn('dish','菜品');
@@ -2553,7 +2664,7 @@ function openOrder(mid){
  if(activeOrder(r.id)){toast(r.num+' 已有進行中訂單，不能重複開單');roomTab='staff';renderRoom(false);return;}
  var _now=Date.now();
  var o={id:uid('o'),orderNo:makeOrderNo(_now,r.num),roomId:r.id,roomNum:r.num,managerId:mid,managerName:m.name,managerGroup:String(m.group||'').trim(),managerCode:String(m.code||'').trim(),bizDate:bizDate(_now),
-  openedAt:_now,status:'open',items:fixedOrderItems(),segments:[],edits:[],discount:0,cadreBill:null,payment:null};
+  openedAt:_now,managerPresent:true,managerPresentAt:_now,status:'open',items:fixedOrderItems(),segments:[],edits:[],discount:0,cadreBill:null,payment:null};
  dishCat='全部';data.orders.push(o);r.manual=false;r.status='使用中';
  if(view==='rooms')renderRooms();
  roomTab='staff';renderRoom(false);
@@ -2562,7 +2673,7 @@ function openOrder(mid){
 }
 function setManager(mid){var o=curOrder(),m=data.managers.find(function(x){return x.id===mid&&x.active});if(!o||!m||o.managerId===mid){if(o&&!m)toast('幹部未開戶或已停用');return;}
  o.edits=o.edits||[];o.edits.push(fmtTwTime(Date.now())+' 幹部 '+(o.managerName||'（無）')+' → '+m.name);
- o.managerId=mid;o.managerName=m.name;o.managerGroup=String(m.group||'').trim();o.managerCode=String(m.code||'').trim();saveOrder(o,'換幹部 '+o.roomNum+' '+m.name);}
+ o.managerId=mid;o.managerName=m.name;o.managerGroup=String(m.group||'').trim();o.managerCode=String(m.code||'').trim();o.managerPresent=true;o.managerPresentAt=Date.now();saveOrder(o,'換幹部 '+o.roomNum+' '+m.name);}
 function setRoomStatus(s){var r=data.rooms.find(function(x){return x.id===currentRoom});if(activeOrder(currentRoom)&&s==='空包廂'){toast('還有進行中單，不能設空包廂，先結帳或取消單');return;}
  r.status=s;r.manual=true;if(view==='rooms')renderRooms();save('rooms',r).then(function(){renderRoom();});}
 function enterRoom(sid,roomId,opts){
@@ -2752,15 +2863,15 @@ function receiptHtml(o,kind){
  var html='<div class="receipt"><h2>=('+(store?esc(store):'　　　')+') 結帳單=</h2>'+
   '<div class="rmeta">單號：'+esc(orderNo(o))+'<span class="rr">[ '+esc(o.roomNum)+' ]</span></div>'+
   '<div class="rmeta">'+(editable?'<span class="editable guestline'+(o.guestName?'':' guestempty')+'" tabindex="0" role="button" aria-label="點按輸入貴賓" onclick="editGuest()">':'<span>')+'貴賓：'+esc(o.guestName||'')+'　('+guestM+'+'+guestF+')</span>'+(md?'　&lt;'+md[1]+'/'+md[2]+'&gt;':'')+'</div>'+
-  '<div class="rmeta">幹部：('+esc(orderMgrGroup(o))+')'+esc(mgrCode)+'</div>'+
-  '<div class="rsep"></div><table>'+
+  '<div class="rmeta">幹部：'+esc(billMgrLine(o))+'</div>'+
+  '<div class="rsep"></div><table class="billitems"><colgroup><col class="cname"><col class="cprice"><col class="cqty"><col class="camt"></colgroup>'+
   '<tr><th>品名</th><th class="r">單價</th><th class="r">數</th><th class="r">金額</th></tr>'+
   sortedItems((b.items||[]).filter(function(i){return Number(i.qty)>0})).map(function(i){ /* 只列真的有點的+預設四項，數量0不顯示，不列菜品庫 */
    var ed=function(field,cls){return editable?' class="'+(cls||'')+'editable" tabindex="0" role="button" aria-label="點按修改" onclick="editBill(\'bill\',\''+i.id+'\',\''+field+'\')"':''};
    return '<tr><td'+ed('name')+'>'+esc(itemName(i))+'</td><td class="r'+(editable?' editable':'')+'"'+(editable?' tabindex="0" role="button" onclick="editBill(\'bill\',\''+i.id+'\',\'price\')"':'')+'>'+rmoney(i.price)+'</td>'+
    '<td class="r'+(editable?' editable':'')+'"'+(editable?' tabindex="0" role="button" onclick="editBill(\'bill\',\''+i.id+'\',\'qty\')"':'')+'>'+i.qty+'</td><td class="r'+(editable?' editable':'')+'"'+(editable?' tabindex="0" role="button" onclick="editBill(\'bill\',\''+i.id+'\',\'amount\')"':'')+'>'+(i.comp?'招待':rmoney(itemGross(i)))+'</td></tr>'}).join('')+
   '</table><div class="rsep dash"></div>'+
-  '<div class="rsub">小計：'+rmoney(t.itemSum)+'</div><table>'+
+  '<div class="rsub">小計：'+rmoney(t.itemSum)+'</div><table class="billsegs"><colgroup><col class="sname"><col class="stype"><col class="stime"><col class="sseg"><col class="samt"></colgroup>'+
   b.segments.map(function(s){
    var seg=segCountOf(s),amt=segAmountOf(s);
    var c=segCalc(s.type,s.start,s.end||Date.now());
@@ -2867,7 +2978,7 @@ function billBleLines(o){
  function rm(n){return String(Math.round(Number(n)||0));}
  function dt(ms){return notation(ms).replace('.','-');}
  var lines=['=('+(store||'　　')+') 結帳單=','單號：'+orderNo(o),'[ '+o.roomNum+' ] 貴賓：'+(o.guestName||'')+' ('+guestM+'+'+guestF+')',
-  '幹部：('+orderMgrGroup(o)+')'+mgrCode,'----------------'];
+  '幹部：'+billMgrLine(o),'----------------'];
  sortedItems((b.items||[]).filter(function(i){return Number(i.qty)>0})).forEach(function(i){
   lines.push(itemName(i)+' '+rm(i.price)+'x'+i.qty+'  '+(i.comp?'招待':rm(itemGross(i))));
  });
@@ -3395,6 +3506,29 @@ function applyReportRange(){
 function reportOrders(){
  var r=reportRange();
  return data.orders.filter(function(o){return (o.status==='checked'||isSettled(o))&&acctDate(o)>=r.from&&acctDate(o)<=r.to});
+}
+/* 今日回帳：掛單今天回來後結帳／消帳的實收合計（營業日07:00切）；一張單只算一次，取消消帳後不算 */
+function todayReturnSummary(now){
+ var today=bizDate(now||Date.now()),n=0,sum=0;
+ ((data&&data.orders)||[]).forEach(function(o){
+  if(!o||o.status==='cancelled')return;
+  var recv=recvOf(o);if(recv==null)return;
+  var hist=o.holdHistory||[];
+  function returnedToday(until){
+   return hist.some(function(x){
+    return (x.action==='回單'||x.action==='結帳清除掛單'||x.action==='消帳回單結清')&&x.at&&bizDate(x.at)===today&&(!until||x.at<=until);
+   });
+  }
+  if(isSettled(o)&&o.settlement){
+   var sDate=o.settlement.bizDate||(o.settlement.at?bizDate(o.settlement.at):'');
+   if(sDate===today&&(o.settlement.wasHold||returnedToday(o.settlement.at))){n++;sum+=recv;}
+   return;
+  }
+  if(o.status!=='checked'||!o.payment)return;
+  var pDate=o.payment.bizDate||(o.payment.at?bizDate(o.payment.at):'');
+  if(pDate===today&&returnedToday(o.payment.at)){n++;sum+=recv;}
+ });
+ return{n:n,sum:sum,date:today};
 }
 
 /* 日帳條：今天營業日業績，對帳以後台單／原始記帳為準（結帳單顯示修改不列入） */
@@ -3928,6 +4062,15 @@ function renderAdmin(){
    '<button onclick="exportReportCsv()">匯出 CSV</button>'+
    '<button class="primary" onclick="showDayStrip()">列印日帳條</button></div>'+
    '';
+  var todayReturn=todayReturnSummary();
+  var _ti=todayIncome();
+  var _signed=todaySignedSummary();
+  /* 今日三格放報表最上方：簽單/進帳/回帳，包廂內幹部旁只留簽單小字 */
+  html+='<div class="today3">'+
+   '<div class="todaybox"><span class="tl">今日簽單</span><b>'+money2(_signed.total)+'</b><span class="ts">'+_signed.count+' 張・營業日 '+fmtTwDate(_signed.date)+'</span></div>'+
+   '<div class="todaybox"><span class="tl">今日進帳</span><b>'+money2(_ti.total)+'</b><span class="ts">現金 '+money2(_ti.cash)+'・刷卡 '+money2(_ti.card)+(_ti.other?'・其他 '+money2(_ti.other):'')+'・'+_ti.n+' 張'+(_ti.missing?'・實收缺失 '+_ti.missing+' 張未計':'')+'</span></div>'+
+   '<div class="todaybox"><span class="tl">今日回帳</span><b>'+money2(todayReturn.sum)+'</b><span class="ts">掛單回來結清／消帳 '+todayReturn.n+' 張</span></div></div>'+
+   (_fullReady?'':'<div class="muted" style="font-size:12px">完整資料載入中，數字可能不完整</div>');
   html+='<div class="reportgrid">'+
    '<div class="reportstat">總營收實收（現金＋刷卡＋代付／招待）<div class="v">'+money2(cashSum+cardSum+otherSum)+'</div></div>'+
    '<div class="reportstat">已結帳／已消帳單數<div class="v">'+checked.length+'（消帳 '+settledN+'）</div></div>'+
@@ -3939,6 +4082,11 @@ function renderAdmin(){
    '<div class="reportstat">其中招待銷帳減免<div class="v">'+money2(compWriteOffSum)+'</div></div>'+
    '<div class="reportstat">實收與應收差額（只反映真少收）<div class="v">'+money2((cashSum+cardSum+otherSum)-receivableSum)+'</div></div>'+
     '<div class="reportstat">公關總節數<div class="v">'+segTotal+' 節</div></div>'+(missingRecv?'<div class="reportstat">實收缺失（未假設）<div class="v">'+missingRecv+' 張</div></div>':'')+'</div>';
+  html+='<h3 style="margin-top:18px">今日簽單金額（營業日 '+fmtTwDate(_signed.date)+'，07:00切日）</h3>'+
+   (_signed.list.length?'<table><tr><th>幹部</th><th>組別</th><th class="r">單數</th><th class="r">今日簽單金額</th></tr>'+
+    _signed.list.map(function(m){return '<tr><td>'+esc(m.name)+'</td><td>'+esc(m.group)+'</td><td class="r">'+m.n+'</td><td class="r">'+money2(m.sum)+'</td></tr>'}).join('')+
+    '<tr><td colspan="2"><b>合計</b></td><td class="r"><b>'+_signed.count+'</b></td><td class="r"><b>'+money2(_signed.total)+'</b></td></tr></table>'
+    :'<div class="emptybox">今日尚無已結帳單</div>');
   var byGrp2={};Object.keys(byMgr).forEach(function(k){var b=byMgr[k],g=byGrp2[b.group]=byGrp2[b.group]||{group:b.group,n:0,sum:0,seg:0};g.n+=b.n;g.sum+=b.sum;g.seg+=b.seg;});
   html+='<h3>組別業績</h3><table><tr><th>組別</th><th class="r">單數</th><th class="r">總節數</th><th class="r">收入</th></tr>'+
    Object.keys(byGrp2).sort(mgrGroupCmp).map(function(k){var g=byGrp2[k];
@@ -4006,6 +4154,7 @@ var FIELDS={
 function staffDisp(x){return x?((x.stageName||'').trim()||x.name||''):''} /* 公關顯示藝名優先，沒填藝名顯示姓名 */
 function mgrGroup(m){return (m&&String(m.group||'').trim())||'未分組'} /* 幹部組別自訂，舊幹部沒填顯示未分組不擋 */
 function orderMgrGroup(o){if(!o)return '未分組';if(String(o.managerGroup||'').trim())return String(o.managerGroup).trim();var m=(data&&data.managers||[]).find(function(x){return x.id===o.managerId});return mgrGroup(m)}
+function billMgrLine(o){var m=(data&&data.managers||[]).find(function(x){return x.id===(o&&o.managerId)});var g=orderMgrGroup(o);var hasGroup=g&&g!=='未分組';var code=String((m&&m.code)||(o&&o.managerCode)||'').trim();var name=String((m&&m.name)||(o&&o.managerName)||'').trim();if(hasGroup&&code)return '('+g+')'+code;if(hasGroup&&name)return '('+g+')'+name;return name||code||(hasGroup?'('+g+')':'')} /* 結帳單幹部：有組別有編號顯示(組別)編號，沒組別或沒編號顯示名字 */
 function mgrGroupCmp(a,b){if(a===b)return 0;if(a==='未分組')return 1;if(b==='未分組')return -1;return a.localeCompare(b,'zh-TW')}
 function segDisp(sg){if(!sg)return '';var st=(sg.staffId&&typeof data!=='undefined'&&data&&data.staff)?data.staff.find(function(x){return x.id===sg.staffId}):null;return (st?staffDisp(st):'')||(sg.stageName||'').trim()||sg.name||''}
 function agencyName(id){if(!id)return '（無）';var a=(data.agencies||[]).find(function(x){return x.id===id});return a?a.name:'（已刪除經紀公司）'}
